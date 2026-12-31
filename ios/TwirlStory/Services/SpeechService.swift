@@ -32,8 +32,8 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         configureAudioSession()
         let utterance = AVSpeechUtterance(string: trimmed)
         utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
-        let rate = Float(AVSpeechUtteranceDefaultSpeechRate * speed)
-        utterance.rate = min(AVSpeechUtteranceMaxSpeechRate, max(AVSpeechUtteranceMinSpeechRate, rate))
+        let rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * speed)
+        utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, rate))
         utterance.pitchMultiplier = 1.05
         progress = 0
         isSpeaking = true

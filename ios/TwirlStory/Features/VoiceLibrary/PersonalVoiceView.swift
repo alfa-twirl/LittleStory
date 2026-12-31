@@ -77,7 +77,6 @@ struct PersonalVoiceView: View {
     }
 
     @ViewBuilder
-    @ViewBuilder
     private var authorizedContent: some View {
         if voices.isEmpty {
             emptyVoicesCard
@@ -200,6 +199,6 @@ struct PersonalVoiceView: View {
             return
         }
         guard let voice = PersonalVoiceService.voice(for: profile) else { return }
-        speech.speak("你好呀，我是\(profile.name)，我来给宝宝讲故事。", speed: 1.0, voice: voice, personalVoice: true)
+        speech.speak("你好呀，我是\(profile.name)，我来给宝宝讲故事。", speed: 1.0, voice: voice)
     }
 }

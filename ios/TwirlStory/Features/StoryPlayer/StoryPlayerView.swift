@@ -315,7 +315,7 @@ struct StoryPlayerView: View {
         case .recorded(let asset):
             audio.play(filePath: asset.filePath, rate: speed)
         case .personalVoice(let voice):
-            speech.speak(pageText, speed: speed, voice: voice, personalVoice: voice != nil)
+            speech.speak(pageText, speed: speed, voice: voice)
         case .system:
             speech.speak(pageText, speed: speed)
         }

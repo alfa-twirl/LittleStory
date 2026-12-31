@@ -485,7 +485,7 @@ struct StoryEditorView: View {
             return
         }
         if let narrator, narrator.type == .personal, let voice = PersonalVoiceService.voice(for: narrator) {
-            speech.speak(trimmed, speed: 1.0, voice: voice, personalVoice: true)
+            speech.speak(trimmed, speed: 1.0, voice: voice)
             return
         }
         speech.speak(trimmed, speed: 1.0)

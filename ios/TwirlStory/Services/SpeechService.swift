@@ -25,9 +25,9 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
     }
 
     /// speed: 0.8 / 1.0 / 1.2
-    /// voice: 指定语音（如苹果个人声音）；为空时自动挑选中文音质最高的系统语音
-    /// personalVoice: 使用个人声音时必须开启，系统才会放行合成
-    func speak(_ text: String, speed: Double = 1.0, voice: AVSpeechSynthesisVoice? = nil, personalVoice: Bool = false) {
+    /// voice: 指定语音（如苹果个人声音）；为空时自动挑选中文音质最高的系统语音。
+    /// 使用个人声音只需通过 requestPersonalVoiceAuthorization 授权并把 voice 设为个人声音，无需额外开关。
+    func speak(_ text: String, speed: Double = 1.0, voice: AVSpeechSynthesisVoice? = nil) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         synthesizer.stopSpeaking(at: .immediate)
@@ -37,9 +37,6 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
             utterance.voice = voice
         } else {
             utterance.voice = SpeechService.bestChineseVoice() ?? AVSpeechSynthesisVoice(language: "zh-CN")
-        }
-        if personalVoice {
-            utterance.personalVoiceActivationEnabled = true
         }
         let rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * speed)
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, rate))

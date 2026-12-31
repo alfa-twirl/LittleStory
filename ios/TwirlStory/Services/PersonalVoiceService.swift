@@ -16,6 +16,7 @@ enum PersonalVoiceService {
         switch AVSpeechSynthesizer.personalVoiceAuthorizationStatus {
         case .authorized: return .authorized
         case .denied: return .denied
+        case .notDetermined, .unsupported: return .unsupported
         @unknown default: return .unsupported
         }
     }
@@ -27,6 +28,7 @@ enum PersonalVoiceService {
                 switch status {
                 case .authorized: completion(.authorized)
                 case .denied: completion(.denied)
+                case .notDetermined, .unsupported: completion(.unsupported)
                 @unknown default: completion(.unsupported)
                 }
             }

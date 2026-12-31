@@ -74,9 +74,8 @@ final class AudioRecorderService: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: url)
             return nil
         }
-        let asset = AVURLAsset(url: url)
-        let real = CMTimeGetSeconds(asset.duration)
-        return (url, real > 0 ? real : seconds)
+        // rec.currentTime 在 stop 前已取得，即为本段录音时长
+        return (url, seconds)
     }
 
     /// 放弃本次录音

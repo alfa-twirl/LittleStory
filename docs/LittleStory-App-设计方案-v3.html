@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Twirl Story · App 设计方案 v3</title>
+<style>
+:root{
+  --cream:#FFF7E8; --paper:#FFFFFF; --ink:#1F2D3D; --ink2:#5F7185; --line:#F0DFC4;
+  --blue:#1F8FC4; --blue-soft:#C9EEFB; --blue-tint:#DEF2FC; --deep:#0F76A6;
+  --red:#F2614B; --red-deep:#D92D36; --red-soft:#FFE6E1;
+  --yellow:#F7C63F; --yellow-deep:#DB9315; --yellow-soft:#FFF3D1;
+  --orange:#F8A04A; --orange-soft:#FFE3C4; --orange-ink:#9A4E0E;
+  --cream-deep:#FBEBC5; --r:24px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--cream);color:var(--ink);line-height:1.7;font-size:16px;
+  font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC","Helvetica Neue",sans-serif}
+h1,h2,h3,h4{line-height:1.3;margin:0;text-wrap:balance}
+p{margin:0 0 12px;text-wrap:pretty}
+img{max-width:100%;display:block}
+.wrap{max-width:1200px;margin:0 auto;padding:0 28px 88px;display:grid;grid-template-columns:190px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:28px;align-self:start;padding:40px 0;font-size:14px}
+nav.toc a{display:block;color:var(--ink2);text-decoration:none;padding:6px 0}
+nav.toc a:hover{color:var(--deep)}
+main{min-width:0;padding-top:40px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;gap:0}nav.toc{display:none}}
+
+.hero{padding:24px 0 40px}
+.eyebrow{display:inline-block;background:var(--ink);color:#fff;border-radius:999px;padding:4px 14px;font-size:13px;font-weight:600;margin-bottom:16px}
+h1{font-size:clamp(34px,5vw,52px);font-weight:800;letter-spacing:-.5px}
+.lead{font-size:19px;color:var(--ink2);max-width:760px;margin-top:14px}
+.pillars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:32px}
+.pillar{background:var(--paper);border-radius:var(--r);padding:22px 22px 18px}
+.pillar b{display:block;font-size:18px;margin-bottom:6px}
+.pillar span{color:var(--ink2);font-size:14.5px}
+.pillar:nth-child(1){border-top:8px solid var(--blue)}
+.pillar:nth-child(2){border-top:8px solid var(--yellow)}
+.pillar:nth-child(3){border-top:8px solid var(--red)}
+@media (max-width:640px){.pillars{grid-template-columns:1fr}}
+
+section{padding:44px 0;border-top:1px solid var(--line)}
+h2{font-size:28px;font-weight:700;margin-bottom:18px;display:flex;align-items:center;gap:12px}
+h2 i{font-style:normal;font-size:13px;font-weight:700;color:var(--deep);background:#DEF2FC;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none}
+h3{font-size:18px;font-weight:700;margin:26px 0 10px}
+.card{background:var(--paper);border-radius:var(--r);padding:24px}
+
+/* 两个世界 */
+.worlds{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.world{border-radius:var(--r);padding:22px 24px;background:var(--paper)}
+.world h4{margin:0 0 4px;font-size:20px}
+.world small{color:var(--ink2)}
+.world ul{margin:12px 0 0;padding-left:20px;font-size:15px}
+.world.kid{background:var(--blue-soft)}
+.world.parent{background:var(--yellow)}
+@media (max-width:640px){.worlds{grid-template-columns:1fr}}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;background:var(--paper);border-radius:var(--r);overflow:hidden;font-size:15px}
+.tbl th{text-align:left;background:#FAF0DA;padding:12px 16px;font-size:13.5px;letter-spacing:.5px}
+.tbl td{padding:13px 16px;border-top:1px solid var(--line);vertical-align:top}
+.tbl td:first-child{color:var(--ink2)}
+.tbl.old-new td:first-child{text-decoration:line-through;text-decoration-color:var(--red)}
+.tbl.old-new td:nth-child(2){font-weight:600}
+.tbl-wrap{overflow-x:auto}
+
+/* 流程 */
+.flow{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 18px}
+.step{background:var(--paper);border:1.5px solid var(--line);border-radius:999px;padding:8px 16px;font-weight:600;font-size:14.5px}
+.step.hi{background:var(--ink);color:#fff;border-color:var(--ink)}
+.step.ai{border-color:var(--orange);background:#FFE3C4}
+.ar{color:var(--ink2);font-weight:700}
+.lane{border-radius:var(--r);padding:20px 22px;background:var(--paper)}
+.lane b{display:block;margin-bottom:4px}
+.lane + .lane{margin-top:14px}
+
+/* 色板 */
+.sw{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.sw div{border-radius:18px;overflow:hidden;background:var(--paper);border:1px solid var(--line)}
+.sw i{display:block;height:74px}
+.sw span{display:block;padding:8px 12px;font-size:13px;line-height:1.4}
+.sw b{font-size:14px}
+@media (max-width:640px){.sw{grid-template-columns:repeat(2,1fr)}}
+.rules{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+@media (max-width:640px){.rules{grid-template-columns:1fr}}
+.rule{background:var(--paper);border-radius:var(--r);padding:18px 22px}
+.rule ul,.rule ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.rule li{margin-bottom:4px}
+
+/* 角色 */
+.chars{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:760px){.chars{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:460px){.chars{grid-template-columns:1fr}}
+.char{background:var(--paper);border-radius:var(--r);overflow:hidden;border:1px solid var(--line)}
+.char img{width:100%;aspect-ratio:1/1;object-fit:cover;background:#fff}
+.char .cbody{padding:14px 16px 16px}
+.char .cname{display:flex;align-items:center;flex-wrap:wrap;gap:2px 8px;font-size:18px;font-weight:800}
+.char .cname i{width:12px;height:12px;border-radius:50%;display:inline-block;flex:none}
+.char .ccolor{flex-basis:100%;font-size:12px;color:var(--ink2);font-weight:500;margin-top:-2px}
+.char p{font-size:14.5px;color:var(--ink2);margin:6px 0 0}
+.chars.sm{grid-template-columns:repeat(6,1fr);gap:10px}
+.chars.sm .char .cbody{padding:8px 10px 10px}
+.chars.sm .char .cname{font-size:14px}
+.chars.sm .char p{display:none}
+@media (max-width:760px){.chars.sm{grid-template-columns:repeat(3,1fr)}}
+
+/* 页面地图 */
+.map{background:var(--paper);border-radius:var(--r);padding:22px}
+.maprow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-size:14px}
+.maprow:last-child{margin-bottom:0}
+.maprow > span.lbl{width:60px;flex:none;font-size:12.5px;color:var(--ink2);font-weight:700}
+.mbox{border-radius:14px;padding:6px 12px;background:#DEF2FC;font-weight:600;border:1.5px solid transparent}
+.mbox.b{background:#FAF0DA}
+.mbox.p{background:#FFE3C4}
+.mbox.k{background:var(--blue-soft)}
+.mbox.g{background:var(--cream-deep)}
+.mbox.o{background:var(--yellow)}
+
+/* 手机 */
+.phones{display:flex;flex-wrap:wrap;gap:36px;align-items:flex-start;margin-top:24px}
+.phone{width:342px;flex:none}
+.pbody{border:9px solid var(--ink);border-radius:50px;background:var(--ink);box-shadow:0 18px 40px rgba(43,58,74,.18)}
+.screen{background:#FFFCF4;border-radius:41px;height:680px;overflow:hidden;overflow:clip;position:relative}
+figure.phone{margin:0}
+figcaption{font-size:14px;color:var(--ink2);margin-top:12px;line-height:1.6}
+figcaption b{color:var(--ink);display:block;font-size:15px}
+.sbar{height:32px;display:flex;justify-content:space-between;align-items:center;padding:0 24px;font-size:11px;font-weight:600;position:relative;z-index:4}
+.notch{position:absolute;left:50%;top:0;transform:translateX(-50%);width:112px;height:23px;background:var(--ink);border-radius:0 0 15px 15px;z-index:5}
+.pane{display:none;position:absolute;inset:32px 0 60px 0;padding:6px 14px 16px;overflow-y:auto;scrollbar-width:none}
+.pane::-webkit-scrollbar{display:none}
+.pane.on{display:block}
+.pane.kid{inset:0;padding:0;background:#C9EEFB;overflow:hidden}
+.screen.kidmode .sbar{display:none}
+.screen.kidmode .tabbar{display:none}
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:60px;background:#FFFCF4;border-top:1px solid var(--line);display:flex;justify-content:space-around;align-items:center;z-index:6}
+.tabbar button{all:unset;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--ink2);padding:4px 12px;border-radius:12px}
+.tabbar button.act{color:var(--deep);font-weight:700}
+.tabbar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.brandrow{display:flex;justify-content:space-between;align-items:center;margin:4px 2px 10px;gap:8px}
+.brandrow b{font-size:17px}
+.brandrow .sub{font-size:11px;color:var(--ink2);margin-top:-2px}
+.brandrow .right{display:flex;align-items:center;gap:6px}
+.iconbtn{all:unset;cursor:pointer;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--ink)}
+.back{all:unset;cursor:pointer;width:28px;height:28px;border-radius:50%;background:#fff;border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1;color:var(--ink);flex:none}
+.btn{all:unset;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;background:var(--deep);color:#fff;font-weight:700;border-radius:999px;padding:8px 16px;font-size:12px;text-align:center}
+.btn.sm{padding:5px 12px;font-size:11px}
+.btn.ghost{background:#fff;color:var(--deep);border:1.5px solid var(--deep)}
+.btn.sun{background:var(--yellow);color:var(--ink);border:none}
+.btn.ai{background:var(--orange);color:var(--ink)}
+.btn.wide{width:100%;padding:12px;font-size:13px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.badge{font-size:10px;padding:2px 8px;border-radius:999px;background:var(--blue-soft);font-weight:700}
+.badge.ai{background:var(--orange-soft);color:var(--orange-ink)}
+.badge.sun{background:var(--yellow)}
+.badge.grey{background:#F1E4CC;color:var(--ink2)}
+
+/* 首页 */
+.hero-card{position:relative;border-radius:22px;overflow:hidden;height:170px;background:#C9EEFB;cursor:pointer}
+.hero-card img{width:100%;height:100%;object-fit:cover}
+.hero-card .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,40,60,0) 35%,rgba(20,40,60,.62) 100%)}
+.hero-card .copy{position:absolute;left:14px;right:110px;bottom:12px;color:#fff}
+.hero-card .copy b{display:block;font-size:16px;font-weight:800}
+.hero-card .copy span{font-size:11px;opacity:.9}
+.hero-card .hero-play{all:unset;cursor:pointer;position:absolute;right:12px;bottom:12px;background:var(--yellow);color:var(--ink);font-weight:800;font-size:11.5px;border-radius:999px;padding:8px 13px;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.hrow{display:flex;justify-content:space-between;align-items:baseline;margin:14px 2px 8px}
+.hrow b{font-size:13.5px}
+.hrow span,.hrow button{font-size:11px;color:var(--ink2)}
+.hrow button{all:unset;cursor:pointer}
+.hrow button:hover{color:var(--deep)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sc{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:8px;cursor:pointer}
+.sc .cov{height:84px;border-radius:12px;overflow:hidden;background:#F7ECD6}
+.sc .cov img{width:100%;height:100%;object-fit:cover}
+.sc b{display:block;font-size:12.5px;margin-top:7px}
+.sc span{font-size:10.5px;color:var(--ink2)}
+.parents{display:flex;align-items:center;gap:10px;background:#FFE6E1;border-radius:18px;padding:10px;margin-top:12px}
+.parents img{width:54px;height:54px;border-radius:14px;object-fit:cover;flex:none}
+.parents b{display:block;font-size:13px}
+.parents span{font-size:11px;color:var(--ink2);display:block;line-height:1.45}
+.parents .btn{margin-left:auto;flex:none;font-size:11px;padding:7px 11px}
+.charrow{display:flex;gap:8px;margin-top:8px}
+.charrow button{all:unset;cursor:pointer;flex:1;text-align:center;font-size:10.5px;color:var(--ink2)}
+.charrow img{width:44px;height:44px;border-radius:50%;object-fit:cover;margin:0 auto 3px;border:2px solid #fff;box-shadow:0 2px 6px rgba(43,58,74,.12);background:#fff}
+
+/* 故事库 */
+.search{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:12px;color:var(--ink2);margin-bottom:10px}
+.search input{all:unset;flex:1;font-size:12px;color:var(--ink);font-family:inherit}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips[data-single]{flex-wrap:wrap;overflow-x:visible}
+.chip{flex:none;font-size:11px;padding:5px 11px;border-radius:999px;background:#F7ECD6;color:var(--ink2);cursor:pointer;user-select:none}
+.chip.on{background:var(--ink);color:#fff;font-weight:700}
+.chips.subchips{margin-top:-5px;flex-wrap:wrap;overflow-x:visible}
+.continue-card{display:flex;align-items:center;gap:10px;background:var(--cream-deep);border-radius:16px;padding:8px 10px 8px 8px;margin-bottom:10px;cursor:pointer}
+.continue-card .cc-thumb{width:46px;height:46px;border-radius:12px;overflow:hidden;flex:none}
+.continue-card .cc-thumb img{width:100%;height:100%;object-fit:cover}
+.continue-card .cc-body{flex:1;min-width:0}
+.continue-card span{display:block;font-size:10px;color:var(--ink2);font-weight:700;letter-spacing:.3px}
+.continue-card b{display:block;font-size:12.5px}
+.cc-bar{height:4px;border-radius:999px;background:#fff;margin-top:5px;overflow:hidden}
+.cc-bar i{display:block;height:100%;background:var(--blue);border-radius:999px}
+.empty{display:none;text-align:center;font-size:12px;color:var(--ink2);padding:26px 0}
+.empty.on{display:block}
+.row{display:flex;align-items:center;gap:10px;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:8px;margin-bottom:8px;cursor:pointer}
+.row .cov{width:48px;height:48px;border-radius:12px;flex:none;overflow:hidden;background:#F7ECD6}
+.row .cov img{width:100%;height:100%;object-fit:cover}
+.row b{display:block;font-size:12.5px}
+.row span{font-size:11px;color:var(--ink2)}
+.row .who{margin-left:auto;display:flex;gap:3px;flex:none}
+.row .who i{width:20px;height:20px;border-radius:50%;font-style:normal;font-size:9.5px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700}
+
+/* 创作 */
+.opt3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:4px 0 6px}
+.opt{border-radius:16px;padding:12px 8px;color:var(--ink);cursor:pointer;text-align:left;border:none;font-family:inherit}
+.opt b{display:block;font-size:12.5px}
+.opt span{font-size:10px;color:rgba(43,58,74,.75);line-height:1.4;display:block;margin-top:2px}
+.opt.g{background:var(--blue-soft)}
+.opt.p{background:var(--orange-soft)}
+.opt.s{background:var(--yellow-soft)}
+
+/* 编辑器 */
+.esteps{display:flex;gap:4px;margin:2px 0 12px}
+.esteps i{flex:1;height:4px;border-radius:999px;background:#F1E4CC}
+.esteps i.on{background:var(--deep)}
+.estep{display:none}
+.estep.on{display:block}
+.estep h6{margin:0 0 8px;font-size:14px}
+.estep h6 small{font-weight:500;color:var(--ink2);font-size:11px;display:block;margin-top:2px}
+.field{background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-bottom:8px}
+.field label{display:block;font-size:10.5px;color:var(--ink2);margin-bottom:2px}
+.field input{all:unset;width:100%;font-size:13px;font-family:inherit;color:var(--ink)}
+.pagelist{display:flex;flex-direction:column;gap:7px}
+.pgitem{display:flex;gap:8px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 10px;font-size:12px;align-items:flex-start}
+.pgitem i{font-style:normal;font-size:10px;font-weight:800;color:#fff;background:var(--deep);border-radius:8px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;flex:none}
+.pickgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick{border-radius:14px;border:2px solid transparent;background:#fff;padding:5px;cursor:pointer;text-align:center;font-size:11px}
+.pick img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:10px;margin-bottom:3px;background:#F7ECD6}
+.pick.sel{border-color:var(--deep);background:#DEF2FC;font-weight:700}
+.pickwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pickwrap .pick img{aspect-ratio:4/3}
+.edfoot{display:flex;gap:8px;margin-top:12px}
+.edfoot .btn{flex:1}
+
+/* AI / 导入 */
+.prompt{width:100%;min-height:78px;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px;font-size:12.5px;font-family:inherit;color:var(--ink);background:#fff;resize:none;line-height:1.6}
+.draft{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:13px 14px;font-size:12.5px;line-height:1.65;margin-top:10px}
+.draft h6{margin:0 0 6px;font-size:12px;color:var(--ink2);display:flex;justify-content:space-between;align-items:center}
+.draft .dp{margin-top:8px}
+.draft .dp b{font-size:10.5px;color:var(--ink2);font-weight:600;display:block}
+.draft .meta{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
+.draft .meta span{font-size:10px;background:#FFE3C4;color:#8A4A0F;border-radius:999px;padding:2px 8px}
+.hint{font-size:13px;color:var(--ink2);margin-top:14px;padding:10px 14px;background:#FAF0DA;border-radius:14px;display:inline-block}
+.screen .hint{font-size:10.5px;padding:7px 10px;margin-top:8px;display:block;line-height:1.5}
+.loading{font-size:11px;color:#B25E12;margin-top:8px;display:none}
+.loading.on{display:block}
+
+/* 家庭声音库 */
+.srow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:8px;cursor:pointer}
+.srow .sic{width:34px;height:34px;border-radius:50%;background:#FFE6E1;display:flex;align-items:center;justify-content:center;flex:none;font-size:14px;color:#C8423C}
+.srow .sic.blue{background:#DEF2FC;color:var(--deep)}
+.srow b{display:block;font-size:12.5px}
+.srow span{font-size:10.5px;color:var(--ink2)}
+.srow em{margin-left:auto;font-style:normal;font-size:10.5px;font-weight:700;color:#0F76A6;flex:none}
+.srow em.add{color:var(--deep)}
+.modetwo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:4px 0 10px}
+.mode{border-radius:16px;padding:11px 10px;cursor:pointer;border:1.5px solid var(--line);background:#fff;font-family:inherit;text-align:left}
+.mode b{display:block;font-size:12px}
+.mode span{font-size:10px;color:var(--ink2);line-height:1.4;display:block;margin-top:2px}
+.mode em{font-style:normal;font-size:9px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--blue-soft);display:inline-block;margin-top:5px}
+.mode.ai em{background:var(--orange-soft);color:var(--orange-ink)}
+
+/* 录音室 */
+.pane.pinkbg{background:#FFF3EE}
+.recsteps{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink2);margin:2px 2px 10px}
+.recsteps b{color:#C8423C}
+.recbox{background:#FFE3DD;border-radius:24px;padding:22px 16px 18px;text-align:center}
+.recline{font-size:11px;color:#9A5A4E;margin:0 0 4px;font-weight:700}
+.recsent{font-size:16px;font-weight:800;line-height:1.5;margin:0 0 10px;color:var(--ink)}
+.wave{display:flex;align-items:flex-end;justify-content:center;gap:3px;height:44px;margin-bottom:12px}
+.wave i{width:4px;border-radius:2px;background:#F79383;height:8px}
+.wave.run i{animation:wv .8s ease-in-out infinite alternate}
+@keyframes wv{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+.recbtn{all:unset;cursor:pointer;width:78px;height:78px;border-radius:50%;background:var(--red);margin:0 auto 10px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 20px rgba(242,97,75,.35)}
+.recbtn i{display:block;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.recbtn.run i{width:20px;height:26px;border-radius:5px}
+.rectime{font-size:22px;font-weight:800;letter-spacing:1px}
+.rechint{font-size:10.5px;color:#9A5A4E;margin-top:2px}
+.recnav{display:flex;gap:8px;margin-top:12px}
+.recnav .btn{flex:1}
+.recdone{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.recdone span{font-size:10px;border-radius:999px;padding:3px 9px;background:#fff;border:1px solid var(--line);color:var(--ink2)}
+.recdone span.done{background:var(--blue-soft);border-color:transparent;color:var(--ink);font-weight:700}
+
+/* 克隆 */
+.consent{display:flex;gap:8px;align-items:flex-start;background:#FFE3C4;border-radius:14px;padding:10px 12px;font-size:11px;line-height:1.55;margin-bottom:10px;cursor:pointer}
+.consent input{margin-top:2px;accent-color:var(--orange)}
+.bar{height:8px;border-radius:999px;background:#F1E4CC;overflow:hidden;margin:6px 0 10px}
+.bar i{display:block;height:100%;width:39%;background:var(--orange);border-radius:999px}
+
+/* 我的 */
+.mine{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:11px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.mine b{font-size:12.5px;display:block}
+.mine span{font-size:10.5px;color:var(--ink2)}
+.mine .arr{margin-left:auto;color:var(--ink2);font-size:16px}
+.babycard{display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#FCE96B,#F7C63F);border-radius:20px;padding:14px;margin-bottom:12px}
+.babycard .ava{width:46px;height:46px;border-radius:50%;background:#fff;overflow:hidden;flex:none}
+.babycard .ava img{width:100%;height:100%;object-fit:cover}
+.babycard b{display:block;font-size:14px}
+.babycard span{font-size:11px;color:rgba(43,58,74,.75)}
+.toggle{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin-bottom:7px;font-size:12px}
+.toggle span{margin-left:auto;width:36px;height:20px;border-radius:999px;background:#E6D8BE;position:relative;flex:none;transition:.2s;cursor:pointer}
+.toggle span::after{content:"";position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;transition:.2s}
+.toggle.on span{background:var(--blue)}
+.toggle.on span::after{left:18px}
+.setblock{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:10px}
+.setblock > b{display:block;font-size:11px;color:var(--ink2);margin-bottom:6px}
+.kv{display:flex;justify-content:space-between;font-size:12px;padding:4px 0}
+.kv span{color:var(--ink2)}
+
+/* 角色图鉴 */
+.chars2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chars2 .c{background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.chars2 .c img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.chars2 .c b{display:block;font-size:12px;padding:5px 9px 0}
+.chars2 .c span{display:block;font-size:10px;color:var(--ink2);padding:1px 9px 8px;line-height:1.45}
+
+/* 播放器（宝宝模式） */
+.kstage{position:absolute;inset:0;display:flex;flex-direction:column}
+.kscene{position:relative;flex:1;background-size:cover;background-position:center;overflow:hidden}
+.kexit{position:absolute;left:12px;top:14px;font-size:10.5px;font-weight:700;color:var(--ink);background:rgba(255,255,255,.82);border-radius:999px;padding:5px 12px;cursor:pointer;user-select:none;-webkit-user-select:none;z-index:3}
+.knarr{all:unset;cursor:pointer;position:absolute;right:12px;top:12px;background:rgba(255,255,255,.88);border-radius:999px;padding:5px 11px;display:flex;align-items:center;gap:5px;z-index:3}
+.knarr b{font-size:10.5px}
+.knarr span{font-size:9px;color:var(--ink2)}
+.kchar{position:absolute;right:10px;bottom:168px;width:100px;height:100px;object-fit:cover;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:0 10px 22px rgba(0,0,0,.22);animation:bob 2.6s ease-in-out infinite;z-index:2}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+.kgrad{position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(180deg,rgba(20,30,45,0) 0%,rgba(20,30,45,.74) 55%);pointer-events:none}
+.ktext{position:absolute;left:0;right:0;bottom:0;padding:30px 18px 12px;text-align:center;color:#fff;pointer-events:none}
+.ktext h5{margin:0;font-size:10.5px;font-weight:600;opacity:.85;letter-spacing:.5px}
+.ktext p{font-size:19px;font-weight:800;line-height:1.45;margin:6px 0 10px;text-shadow:0 2px 8px rgba(0,0,0,.35)}
+.kdots{display:flex;justify-content:center;gap:5px;margin-bottom:9px}
+.kdots i{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.45)}
+.kdots i.on{background:#fff;width:16px;border-radius:999px}
+.kprogress{height:4px;border-radius:999px;background:rgba(255,255,255,.3);overflow:hidden;margin:0 10px}
+.kprogress i{display:block;height:100%;width:0;background:var(--yellow);border-radius:999px}
+.kctl{background:#FFFCF4;padding:12px 16px 18px;flex:none}
+.krow{display:flex;justify-content:center;align-items:center;gap:22px}
+.krow.main button{all:unset;cursor:pointer;width:50px;height:50px;border-radius:50%;background:#F7ECD6;color:var(--ink);display:flex;align-items:center;justify-content:center}
+.krow.main button.big{width:64px;height:64px;background:var(--ink);color:#fff}
+.krow.main svg{width:20px;height:20px;fill:currentColor}
+.krow.sub{margin-top:10px;gap:8px}
+.ksoft{all:unset;cursor:pointer;font-size:10px;font-weight:600;padding:4px 10px;border-radius:999px;background:#F7ECD6;color:var(--ink2)}
+.ksoft.on{background:#DEF2FC;color:var(--deep)}
+.kend{position:absolute;inset:0;background:rgba(20,30,45,.55);display:none;align-items:center;justify-content:center;z-index:6}
+.kend.on{display:flex}
+.kend-card{background:#fff;border-radius:24px;padding:22px 26px;text-align:center;width:230px}
+.kend-card b{display:block;font-size:17px;font-weight:800}
+.kend-card span{display:block;font-size:12px;color:var(--ink2);margin:4px 0 14px}
+.kend-card > div{display:flex;gap:8px;justify-content:center}
+
+/* 弹层 */
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;padding:16px 16px 18px;transform:translateY(110%);transition:transform .28s cubic-bezier(.2,.8,.2,1);box-shadow:0 -10px 30px rgba(43,58,74,.2);z-index:20}
+.sheet.on{transform:none}
+.sheet h5{margin:0 0 4px;font-size:15px}
+.sheet .shint{font-size:10.5px;color:var(--ink2);margin:0 0 10px}
+.optrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1.5px solid var(--line);border-radius:16px;margin-bottom:7px;cursor:pointer}
+.optrow.sel{border-color:var(--deep);background:#DEF2FC}
+.optrow .av{width:34px;height:34px;border-radius:50%;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none}
+.optrow b{display:block;font-size:12.5px}
+.optrow span{font-size:10.5px;color:var(--ink2)}
+.optrow em{margin-left:auto;font-style:normal;font-size:10px;padding:2px 8px;border-radius:999px;background:#F7ECD6;flex:none}
+.gate{position:absolute;inset:0;background:#FFF7E8;display:none;flex-direction:column;align-items:center;justify-content:center;padding:24px 28px;text-align:center;z-index:30}
+.gate.on{display:flex}
+.gate h5{margin:0 0 4px;font-size:16px}
+.gate p{font-size:12px;color:var(--ink2)}
+.gate .q{font-size:22px;font-weight:800;margin:2px 0 8px;color:var(--ink)}
+.gate .disp{width:150px;height:46px;border-radius:14px;background:#fff;border:2px solid var(--line);font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 0 16px}
+.gate .disp.err{border-color:#E88;animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.pad{display:grid;grid-template-columns:repeat(3,56px);gap:8px}
+.pad button{all:unset;cursor:pointer;height:44px;border-radius:14px;background:#fff;border:1.5px solid var(--line);font-weight:700;display:flex;align-items:center;justify-content:center;font-size:15px}
+.pad button:hover{border-color:var(--deep);color:var(--deep)}
+.pad .blank{visibility:hidden}
+.gate .ghostbtn{all:unset;cursor:pointer;font-size:11px;color:var(--ink2);margin-top:12px;text-decoration:underline}
+
+/* toast */
+.toast{position:absolute;left:50%;bottom:76px;transform:translate(-50%,10px);background:rgba(43,58,74,.92);color:#fff;font-size:11.5px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:.25s;z-index:40;white-space:nowrap;max-width:88%;overflow:hidden;text-overflow:ellipsis}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* 数据模型与架构 */
+.models{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.model{background:var(--paper);border-radius:var(--r);padding:18px 20px}
+.model b{display:block;font-size:16px;margin-bottom:6px}
+.model code{font-size:13px;color:var(--ink2);font-family:ui-monospace,Consolas,monospace;line-height:1.8;word-break:break-all}
+@media (max-width:640px){.models{grid-template-columns:1fr}}
+.arch{display:grid;grid-template-columns:1fr;gap:12px}
+.layer{background:var(--paper);border-radius:var(--r);padding:16px 20px}
+.layer b{display:block;font-size:13.5px;color:var(--ink2);margin-bottom:8px}
+.layer .cells{display:flex;flex-wrap:wrap;gap:8px}
+.layer .cells span{background:#FAF0DA;border-radius:12px;padding:6px 14px;font-size:14.5px;font-weight:600}
+.layer:nth-child(2) .cells span{background:#DEF2FC}
+.layer:nth-child(3) .cells span{background:#FFE6E1}
+.layer.cloud .cells span{background:#FFE3C4}
+.archarrow{text-align:center;color:var(--ink2);font-weight:700;margin:-4px 0}
+pre.code{background:#1F2D3D;color:#E9EEF5;border-radius:var(--r);padding:20px 22px;font-size:13px;line-height:1.75;overflow-x:auto;font-family:ui-monospace,Consolas,monospace;margin:10px 0 0}
+
+/* 路线 */
+.roadmap{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.phase{background:var(--paper);border-radius:var(--r);padding:20px;position:relative;padding-top:54px}
+.phase em{position:absolute;left:20px;top:16px;font-style:normal;font-size:12px;font-weight:800;color:#fff;border-radius:999px;padding:2px 10px}
+.phase:nth-child(1) em{background:var(--deep)}
+.phase:nth-child(2) em{background:#DB9315}
+.phase:nth-child(3) em{background:#F2614B}
+.phase:nth-child(4) em{background:#D92D36}
+.phase ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+.phase small{display:block;margin-top:10px;color:var(--ink2);font-size:12.5px;line-height:1.6}
+@media (max-width:900px){.roadmap{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){.roadmap{grid-template-columns:1fr}}
+.checklist{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.checklist span{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:9px 14px;font-size:14.5px;display:flex;align-items:center;gap:9px}
+.checklist span::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--ink2);flex:none}
+@media (max-width:640px){.checklist{grid-template-columns:1fr}}
+.open li{margin-bottom:10px}
+footer{padding-top:36px;color:var(--ink2);font-size:13.5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="toc">
+  <a href="#pos">01 定位</a>
+  <a href="#diff">02 还原与改动</a>
+  <a href="#visual">03 视觉与角色</a>
+  <a href="#map">04 页面结构</a>
+  <a href="#ui">05 界面原型</a>
+  <a href="#player">06 播放系统</a>
+  <a href="#voice">07 声音系统</a>
+  <a href="#create">08 创作与导入</a>
+  <a href="#age">09 分龄与家长控制</a>
+  <a href="#data">10 数据模型</a>
+  <a href="#tech">11 技术架构</a>
+  <a href="#privacy">12 合规与路线</a>
+  <a href="#mvp">13 验收与待确认</a>
+</nav>
+
+<main>
+<header class="hero" id="pos">
+  <span class="eyebrow">设计方案 v3 · 融合版（初步设计 v2 + PDF 方案）</span>
+  <h1>Twirl Story</h1>
+  <p class="lead">面向 0–3 岁宝宝的 iOS 家庭故事 App。本版以 ChatGPT 方案 PDF 为内容底稿，尽量还原其中的产品定位、10 个页面、6 个 Twirlywoos 布偶角色（已获授权）、双模式声音系统和三种创作方式；同时保留 v2 的宝宝模式、家长验证与"讲述人和故事解耦"等安全设计。产品目标沿用 PDF 中确认的 A + C + A：毛绒布偶风格、两种声音方案都支持、先做家庭自用的私人 App；模式 B 已确认先用苹果「个人声音」实现。</p>
+  <div class="pillars">
+    <div class="pillar"><b>预设故事库</b><span>内置按年龄分层的短故事，打开就能听，按图片和声音识别。</span></div>
+    <div class="pillar"><b>三种创作方式</b><span>自己写、AI 帮忙写、导入 TXT / PDF / Word 或粘贴文字。</span></div>
+    <div class="pillar"><b>家庭的声音</b><span>真实录音 + 苹果「个人声音」，爸爸、妈妈、爷爷奶奶都能讲。</span></div>
+  </div>
+</header>
+
+<section>
+  <h2><i>1</i>产品定位</h2>
+  <p>PDF 第一页给出的定位是：一个有父母参与、声音可定制的宝宝专属故事平台。宝宝听到的不只是 AI 声音，而是爸爸、妈妈、爷爷、奶奶自己的声音。PDF 第十页确认的产品方向是：<b>家庭内部使用、以可爱布偶角色为核心、支持父母亲自录音和 AI 声音讲故事的 iOS 儿童故事应用</b>。</p>
+  <div class="worlds">
+    <div class="world kid">
+      <h4>宝宝模式</h4><small>全屏播放，不依赖文字和按钮</small>
+      <ul>
+        <li>一页一张大图、一个布偶角色、一段人声，讲完停 1–2 秒自动翻页</li>
+        <li>点屏幕任意位置就是下一页，点哪里都有温和的反应</li>
+        <li>整本读完可自动连播下一本，定时 5 / 10 / 15 分钟到点停止</li>
+        <li>长按右上角 3 秒，通过家长验证才能退出</li>
+      </ul>
+    </div>
+    <div class="world parent">
+      <h4>家长模式</h4><small>底部四个 Tab，管理和创作都在这里</small>
+      <ul>
+        <li>首页：推荐故事、爸爸妈妈的故事、6 位布偶角色</li>
+        <li>故事库：分类、搜索、按年龄筛选</li>
+        <li>创作：自己写 / AI 帮忙写 / 导入故事，管理我的故事</li>
+        <li>我的：家庭声音库、宝宝资料、设置与隐私、家长验证</li>
+      </ul>
+    </div>
+  </div>
+  <h3>PDF 列出的五个核心功能</h3>
+  <div class="rules">
+    <div class="rule"><b>1. 故事库</b><ul><li>内置适合 0–3 岁宝宝的故事，按年龄和类型分类。</li></ul></div>
+    <div class="rule"><b>2. 自定义故事</b><ul><li>父母可以自己写故事，或者导入已有故事。</li></ul></div>
+    <div class="rule"><b>3. 声音录制</b><ul><li>录制爸爸、妈妈、爷爷、奶奶的声音。</li></ul></div>
+    <div class="rule"><b>4. 角色选择</b><ul><li>选择故事角色，让不同角色拥有不同的声音。</li></ul></div>
+  </div>
+  <div class="rule" style="margin-top:16px"><b>5. 宝宝专属故事</b><ul><li>保存宝宝喜欢的故事、角色和声音组合；宝宝资料只存本机，用于推荐和年龄分层。</li></ul></div>
+</section>
+
+<section id="diff">
+  <h2><i>2</i>相较 PDF 与 v2，做了什么融合</h2>
+  <p>PDF 给出了完整的产品骨架（页面、角色、声音、数据、技术、路线），v2 补充了 0–3 岁使用安全上的几处关键修正。下表说明每一处如何处理，PDF 原有的内容全部保留，冲突处给出取舍。</p>
+  <div class="tbl-wrap"><table class="tbl old-new">
+    <thead><tr><th style="width:27%">原方案（PDF / v2）</th><th style="width:38%">v3 融合设计</th><th>原因</th></tr></thead>
+    <tbody>
+      <tr><td>PDF 里先后出现 My Little Story、Little Twirl Story、小小转转故事屋三个名字</td><td>统一为「Twirl Story」（2026-12-31 已确认）</td><td>一个 App 只用一个名字，方便图标、启动页和上架文案。</td></tr>
+      <tr><td>10 个主要页面，底部 4 个 Tab（首页 / 故事库 / 创作 / 我的）</td><td>10 个页面和 4 个 Tab 全部保留，另加全屏「宝宝模式」播放层和家长验证</td><td>0–3 岁宝宝不识字，也不该碰到设置和删除。</td></tr>
+      <tr><td>播放器分四层（背景 / 角色 / 文字 / 控制），可切换讲故事的人、调速、自动翻页</td><td>保留四层结构，并写清：讲完停 1–2 秒再翻页、记住进度、长按退出需验证、声音与画面同步</td><td>把 PDF 第 14 页的交互描述落成可点的原型。</td></tr>
+      <tr><td>录音绑定在每一页上，不绑定整个故事</td><td>声音属于讲述人；每页按「本人录音 → 克隆声音 → 系统朗读」顺序自动匹配</td><td>换讲述人、改某一页，都不用重录整本。</td></tr>
+      <tr><td>模式 B AI 声音克隆推荐第三方服务</td><td>已确认先采用苹果「个人声音」（iOS 17+）：家长在系统设置里创建，App 内授权后调用系统朗读，声音留本机不上传；第三方克隆保留为阶段 4 可选增强</td><td>免费、私密、离线可用、无服务端成本；中文效果不满足时再评估第三方。</td></tr>
+      <tr><td>AI 帮忙创作，输入一句话生成故事</td><td>生成标题、分页文字、插画描述、角色和场景后进入「草稿」，家长确认才进故事库；已确认阶段 4 先用本地模板生成（设备端、不联网），真实模型接口留作后续可选</td><td>落实 PDF 第 20 页第 8 条：AI 内容必须由家长审核；本地模板零成本、零上传、无 API Key 风险。</td></tr>
+      <tr><td>方式 C 导入 TXT / PDF / Word / 粘贴</td><td>保留，自动拆分成适合宝宝阅读的多个页面</td><td>把家里已有的绘本文字搬进来，是家长最省事的入口。</td></tr>
+      <tr><td>技术栈写 Supabase + OpenAI API 直连</td><td>改为本地优先 SwiftData；阶段 4 故事生成先用本地模板（无 API Key）；未来接入真实模型时经独立网关代理，API Key 不进客户端；登录可选</td><td>落实 PDF 第 20 页第 7 条和 Local First 架构，家庭自用无需账号。</td></tr>
+      <tr><td>角色参考 Twirlywoos 的毛绒布偶，但担心版权</td><td>直接采用 Twirlywoos 布偶角色（已取得授权）：蓝呼呼 Great BigHoo、红涂涂 Toodloo、奇奇 Chickedy、叽叽 Chick、躲躲 Peekaboo、大红船 Big Red Boat，素材取自 StickPNG 的 Twirlywoos 分类页</td><td>用户已取得角色授权，按 PDF 最初设想的 Twirlywoos 形象使用；授权文件需留存备查。</td></tr>
+      <tr><td>录音室只有一张「Now Recording」示意</td><td>扩展为：第 X 页 / 共 Y 页、逐页录音、重录、试听、保存本页；模式 B 另有系统创建与授权引导</td><td>逐页录音是 PDF 第 15 页建议的默认方式。</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="visual">
+  <h2><i>3</i>视觉规范与布偶角色</h2>
+  <p>整体配色取自六位 Twirlywoos 布偶角色的颜色：蓝呼呼的蓝、红涂涂的珊瑚红、奇奇和叽叽的鹅黄、躲躲的橙、大红船的红，以及它们肚皮上的奶油色。圆润、柔软、类似毛绒布偶；大面积留白、大按钮、大图片、大图标，避免复杂信息。配色只使用角色身上出现的颜色，不再沿用旧版的粉、绿、紫。以下 6 个角色素材取自 StickPNG 的 Twirlywoos 分类页（用户已取得授权）。</p>
+  <div class="sw">
+    <div><i style="background:var(--blue)"></i><span><b>蓝呼呼蓝 BigHoo Blue</b><br>#1F8FC4 · 主色：家长按钮、链接、进度</span></div>
+    <div><i style="background:var(--blue-soft)"></i><span><b>蓝呼呼浅蓝 BigHoo Sky</b><br>#C9EEFB · 宝宝模式背景、完成状态</span></div>
+    <div><i style="background:var(--deep)"></i><span><b>深蓝 Deep Blue</b><br>#0F76A6 · 按钮底色、重点文字</span></div>
+    <div><i style="background:var(--red)"></i><span><b>红涂涂珊瑚 Toodloo Coral</b><br>#F2614B · 录音按钮、强调、选中</span></div>
+    <div><i style="background:var(--red-deep)"></i><span><b>大红船红 Big Boat Red</b><br>#D92D36 · 深红强调、危险操作</span></div>
+    <div><i style="background:var(--yellow)"></i><span><b>小鸡黄 Chick Yellow</b><br>#F7C63F · 高亮、播放键、选中标签</span></div>
+    <div><i style="background:var(--orange)"></i><span><b>躲躲橙 Peekaboo Orange</b><br>#F8A04A · AI 草稿与生成内容标记</span></div>
+    <div><i style="background:var(--cream-deep)"></i><span><b>奶油肚皮 Cream</b><br>#FBEBC5 · 标签、表头、弱底色</span></div>
+    <div><i style="background:var(--cream);border-bottom:1px solid var(--line)"></i><span><b>奶油白 Cream White</b><br>#FFF7E8 · 页面与手机屏幕底色</span></div>
+    <div><i style="background:var(--ink)"></i><span><b>眼睛墨蓝 Ink</b><br>#1F2D3D · 正文与深色按钮</span></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>字体</b>
+      <ul><li>中文：系统圆体，优先使用 iOS 系统字体（SwiftUI <code>.fontDesign(.rounded)</code>）。</li><li>英文：SF Rounded。</li><li>标题：圆润、粗体；正文：较大字号，适合家长阅读。</li></ul>
+    </div>
+    <div class="rule"><b>界面规则</b>
+      <ul><li>宝宝界面每页只放一个主角，亮色只用于背景和角色，文字用墨蓝。</li><li>按钮不小于 88pt（宝宝模式操作区），圆角保持圆润。</li><li>AI 生成的元素统一用躲躲橙标记；完成状态用蓝呼呼浅蓝。</li></ul>
+    </div>
+  </div>
+
+  <h3>六位 Twirlywoos 布偶角色（已获授权）</h3>
+  <div class="chars">
+    <div class="char"><img src="assets/hoo.png" alt="蓝呼呼 Great BigHoo"><div class="cbody"><div class="cname"><i style="background:#3F8FC4"></i>蓝呼呼<span class="ccolor">Great BigHoo · 蓝色</span></div><p>个子最大，喜欢探索，负责发现新事物。</p></div></div>
+    <div class="char"><img src="assets/toodloo.png" alt="红涂涂 Toodloo"><div class="cbody"><div class="cname"><i style="background:#E8554A"></i>红涂涂<span class="ccolor">Toodloo · 红色</span></div><p>爱唱歌、爱跳舞，是家里的开心果。</p></div></div>
+    <div class="char"><img src="assets/chickedy.png" alt="奇奇 Chickedy"><div class="cbody"><div class="cname"><i style="background:#FFC93C"></i>奇奇<span class="ccolor">Chickedy · 黄色</span></div><p>黄色双胞胎之一，爱跟着哥哥姐姐转。</p></div></div>
+    <div class="char"><img src="assets/chick.png" alt="叽叽 Chick"><div class="cbody"><div class="cname"><i style="background:#FFD21F"></i>叽叽<span class="ccolor">Chick · 黄色</span></div><p>黄色双胞胎之一，好奇心满满。</p></div></div>
+    <div class="char"><img src="assets/peekaboo.png" alt="躲躲 Peekaboo"><div class="cbody"><div class="cname"><i style="background:#F07A5A"></i>躲躲<span class="ccolor">Peekaboo · 橙红</span></div><p>害羞的小家伙，喜欢躲在大红船上。</p></div></div>
+    <div class="char"><img src="assets/big-red-boat.png" alt="大红船 Big Red Boat"><div class="cbody"><div class="cname"><i style="background:#E04B3F"></i>大红船<span class="ccolor">The Big Red Boat · 红色</span></div><p>Twirlywoos 一家住的大红船，也是他们的家。</p></div></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>每个角色最好有统一的资产规范（PDF 第 18 页）</b>
+      <ul><li>正面、侧面、背面。</li><li>开心、惊讶、伤心、睡觉等表情。</li><li>站立、行走、跳跃、挥手等动作。</li><li>透明背景 PNG 或适合动画的独立图层。</li><li>统一角色比例和色彩，以后制作动画和不同故事插画时不会每次长得不一样。</li></ul>
+    </div>
+    <div class="rule"><b>角色与故事分离</b>
+      <ul><li>角色是一套独立资产，每个故事可以重复使用相同的角色，也可以自由组合。</li><li>每个角色有自己的形象、名字、声音和简单动作（挥手、跳跃、眨眼）。</li><li>故事可以按角色选择不同的声音，也可以爸爸妈妈轮流讲。</li></ul>
+    </div>
+  </div>
+  <p class="hint">授权说明：Twirlywoos 角色与素材采用用户已取得授权的 StickPNG 链接内容；StickPNG 网站本身不授予商用权利，上架或分发前请留存版权方的书面授权，并按授权范围使用角色图与名称。素材已统一为透明背景 PNG，后续按 PDF 第 18 页的资产规范补齐表情与动作。</p>
+</section>
+
+<section id="map">
+  <h2><i>4</i>页面结构</h2>
+  <p>PDF 第 12 页给出的页面关系保留，另补上宝宝模式与家长验证两个跨页面能力。</p>
+  <div class="map">
+    <div class="maprow"><span class="lbl">首页</span><span class="mbox o">首页 Home</span><span class="ar">→</span><span class="mbox">故事库</span><span class="ar">→</span><span class="mbox k">故事播放</span><span class="ar">→</span><span class="mbox k">选择讲故事的声音</span><span class="ar">→</span><span class="mbox k">宝宝模式</span></div>
+    <div class="maprow"><span class="lbl">创作</span><span class="mbox b">创作故事</span><span class="ar">→</span><span class="mbox">创建故事（自己写 / AI / 导入）</span><span class="ar">→</span><span class="mbox">编辑故事页面</span><span class="ar">→</span><span class="mbox">选择角色和插画</span><span class="ar">→</span><span class="mbox">添加声音</span><span class="ar">→</span><span class="mbox">保存故事</span></div>
+    <div class="maprow"><span class="lbl">我的</span><span class="mbox o">我的</span><span class="ar">→</span><span class="mbox b">家庭声音库</span><span class="ar">→</span><span class="mbox">录制声音（真实录音）</span><span class="ar">→</span><span class="mbox">声音测试</span></div>
+    <div class="maprow"><span class="lbl"></span><span class="mbox o">我的</span><span class="ar">→</span><span class="mbox b">家庭声音库</span><span class="ar">→</span><span class="mbox p">个人声音（系统设置创建 → App 授权 → 选择声音）</span></div>
+    <div class="maprow"><span class="lbl"></span><span class="mbox o">我的</span><span class="ar">→</span><span class="mbox">宝宝资料</span><span class="ar">→</span><span class="mbox">设置（定时 / 连播 / 存储与隐私）</span></div>
+    <div class="maprow"><span class="lbl">守护</span><span class="mbox p">家长验证：进入创作、我的，进入声音管理、导入文件、退出宝宝模式时触发</span></div>
+  </div>
+  <h3>十个主要页面（PDF 第 12 页，另加 2 项）</h3>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:22%">页面</th><th>主要功能</th><th style="width:12%">优先级</th></tr></thead>
+    <tbody>
+      <tr><td>Splash 启动页</td><td>启动和品牌展示（布偶角色 + App 名）</td><td>P1</td></tr>
+      <tr><td>Home 首页</td><td>故事首页：推荐、继续听、爸爸妈妈的故事、角色入口</td><td>P0</td></tr>
+      <tr><td>Story Library 故事库</td><td>故事分类与搜索：按年龄、类型筛选，搜索，继续听，我的故事</td><td>P0</td></tr>
+      <tr><td>Story Player 故事播放器</td><td>故事播放（四层结构 + 宝宝模式）</td><td>P0</td></tr>
+      <tr><td>Create Story 创建故事</td><td>自己写 / AI 帮忙写 / 导入故事</td><td>P0</td></tr>
+      <tr><td>Story Editor 故事编辑器</td><td>故事分页面编辑（6 步）</td><td>P0</td></tr>
+      <tr><td>Voice Studio 家庭声音库</td><td>家庭声音管理（真实录音 / 个人声音）</td><td>P0</td></tr>
+      <tr><td>Voice Recorder 录音室</td><td>录音及测试（逐页录制、试听、重录）</td><td>P0</td></tr>
+      <tr><td>My Stories 我的故事</td><td>自定义故事管理（草稿与已发布）</td><td>P0</td></tr>
+      <tr><td>Settings 设置</td><td>宝宝资料、存储及隐私、定时播放</td><td>P1</td></tr>
+      <tr><td>宝宝模式（v2 新增）</td><td>全屏播放、点屏翻页、自动连播、定时停止、长按退出</td><td>P0</td></tr>
+      <tr><td>家长验证（v2 新增）</td><td>算术题验证，保护创作、我的、声音管理、导入文件和退出</td><td>P0</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="ui">
+  <h2><i>5</i>界面原型</h2>
+  <p>右边这台手机可以直接点。首页点「开始听故事」或任意故事卡片，选择讲述人后进入宝宝模式；宝宝模式里点屏幕翻页，长按左上角退出会要求家长验证。底部「创作」「我的」同样需要家长验证（验证一次后本次会话不再重复询问）。底部「故事库」可以搜索、按年龄和故事类型筛选，顶部有「继续听」卡片。可以进入故事编辑器 6 步、AI 帮忙创作、导入故事、家庭声音库、录音室、个人声音、设置和角色图鉴。</p>
+  <div class="phones">
+    <figure class="phone">
+      <div class="pbody"><div class="screen" id="screen">
+        <div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+
+        <!-- 首页 -->
+        <section class="pane on" data-s="home">
+          <div class="brandrow">
+            <div><b>Twirl Story</b><div class="sub">今天想听什么故事？</div></div>
+            <div class="right"><button class="iconbtn" data-go="settings" aria-label="设置">设</button></div>
+          </div>
+          <div class="hero-card" data-open-sheet data-story="duck">
+            <img src="assets/hero-family.png" alt="Twirlywoos 一家">
+            <div class="veil"></div>
+            <div class="copy"><b>今天想听什么故事？</b><span>蓝呼呼、红涂涂和两只小鸡在等你</span></div>
+            <button class="hero-play" type="button">开始听故事</button>
+          </div>
+          <div class="hrow"><b>为宝宝推荐</b><button data-go="lib">全部</button></div>
+          <div class="grid2">
+            <div class="sc" data-open-sheet data-story="bear"><div class="cov"><img src="assets/story-bear.jpg" alt=""></div><b>小熊去公园</b><span>3 分钟 · 生活故事</span></div>
+            <div class="sc" data-open-sheet data-story="moon"><div class="cov"><img src="assets/story-moon.jpg" alt=""></div><b>小兔找月亮</b><span>4 分钟 · 睡前故事</span></div>
+            <div class="sc" data-open-sheet data-story="rainbow"><div class="cov"><img src="assets/story-rainbow.jpg" alt=""></div><b>彩虹在哪里</b><span>2 分钟 · 认知故事</span></div>
+            <div class="sc" data-open-sheet data-story="duck"><div class="cov"><img src="assets/story-duck.jpg" alt=""></div><b>小鸭子学游泳</b><span>3 分钟 · 动物故事</span></div>
+          </div>
+          <div class="parents">
+            <img src="assets/parents.png" alt="">
+            <div><b>爸爸妈妈的故事</b><span>听听熟悉的声音，感受亲密陪伴。</span></div>
+            <button class="btn sun sm" data-go="voice">家庭声音库</button>
+          </div>
+          <div class="hrow"><b>认识小伙伴</b><button data-go="chars">图鉴</button></div>
+          <div class="charrow">
+            <button data-go="chars"><img src="assets/hoo.png" alt="">蓝呼呼</button>
+            <button data-go="chars"><img src="assets/toodloo.png" alt="">红涂涂</button>
+            <button data-go="chars"><img src="assets/chickedy.png" alt="">奇奇</button>
+            <button data-go="chars"><img src="assets/chick.png" alt="">叽叽</button>
+            <button data-go="chars"><img src="assets/peekaboo.png" alt="">躲躲</button>
+            <button data-go="chars"><img src="assets/big-red-boat.png" alt="">大红船</button>
+          </div>
+        </section>
+
+        <!-- 故事库 -->
+        <section class="pane" data-s="lib">
+          <div class="brandrow"><b>故事库</b><span class="sub-count" id="libCount">共 8 个故事</span></div>
+          <div class="search"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="libSearch" placeholder="搜索故事、角色或主题" aria-label="搜索故事"></div>
+          <div class="chips" id="libChips" aria-label="按年龄筛选">
+            <span class="chip on" data-filter="all">全部</span>
+            <span class="chip" data-filter="0-1">0–1 岁</span>
+            <span class="chip" data-filter="1-2">1–2 岁</span>
+            <span class="chip" data-filter="2-3">2–3 岁</span>
+            <span class="chip" data-filter="mine">我的故事</span>
+          </div>
+          <div class="chips subchips" id="libTypes" aria-label="按类型筛选">
+            <span class="chip on" data-type="all">全部类型</span>
+            <span class="chip" data-type="生活">生活</span>
+            <span class="chip" data-type="睡前">睡前</span>
+            <span class="chip" data-type="认知">认知</span>
+            <span class="chip" data-type="动物">动物</span>
+            <span class="chip" data-type="冒险">冒险</span>
+          </div>
+          <div class="continue-card" id="continueCard" data-open-sheet data-story="duck">
+            <div class="cc-thumb"><img src="assets/story-duck.jpg" alt=""></div>
+            <div class="cc-body"><span>继续听 · 上次听到第 3 页</span><b>小鸭子学游泳</b><div class="cc-bar"><i style="width:55%"></i></div></div>
+          </div>
+          <div id="libList">
+            <div class="row srow" data-story="duck" data-age="1-2" data-type="动物" data-kw="小鸭子 学游泳 池塘 叽叽 动物"><div class="cov"><img src="assets/story-duck.jpg" alt=""></div><div><b>小鸭子学游泳</b><span>3 分钟 · 动物故事 · 叽叽</span></div><div class="who"><i style="background:var(--red-deep)">妈</i><i style="background:var(--deep)">爸</i></div></div>
+            <div class="row srow" data-story="bear" data-age="1-2" data-type="生活" data-kw="小熊 公园 蝴蝶 蓝呼呼 生活"><div class="cov"><img src="assets/story-bear.jpg" alt=""></div><div><b>小熊去公园</b><span>3 分钟 · 生活故事 · 蓝呼呼</span></div><div class="who"><i style="background:var(--red-deep)">妈</i></div></div>
+            <div class="row srow" data-story="moon" data-age="1-2" data-type="睡前" data-kw="小兔 月亮 晚安 睡前 红涂涂"><div class="cov"><img src="assets/story-moon.jpg" alt=""></div><div><b>小兔找月亮</b><span>4 分钟 · 睡前故事 · 红涂涂</span></div><div class="who"><i style="background:var(--deep)">爸</i></div></div>
+            <div class="row srow" data-story="rainbow" data-age="0-1" data-type="认知" data-kw="彩虹 颜色 认知 躲躲"><div class="cov"><img src="assets/story-rainbow.jpg" alt=""></div><div><b>彩虹在哪里</b><span>2 分钟 · 认知故事 · 躲躲</span></div><div class="who"><i style="background:#93A5B8">系</i></div></div>
+            <div class="row srow" data-story="flower" data-age="1-2" data-type="生活" data-mine="1" data-kw="小花 喝水 花园 奇奇 我的故事"><div class="cov"><img src="assets/story-fox.jpg" alt=""></div><div><b>小花要喝水</b><span>3 分钟 · 我的故事 · 家长已确认</span></div><div class="who"><i style="background:var(--yellow-deep)">我</i></div></div>
+            <div class="row srow" data-story="hide" data-age="1-2" data-type="生活" data-kw="躲躲 捉迷藏 大红船 红涂涂 生活"><div class="cov"><img src="assets/story-fox.jpg" alt=""></div><div><b>躲躲捉迷藏</b><span>2 分钟 · 生活故事 · 躲躲</span></div><div class="who"><i style="background:var(--red-deep)">妈</i></div></div>
+            <div class="row srow" data-story="boat" data-age="2-3" data-type="冒险" data-kw="大红船 出海 汽笛 冒险 蓝呼呼 红涂涂"><div class="cov"><img src="assets/story-rainbow.jpg" alt=""></div><div><b>大红船出海</b><span>3 分钟 · 冒险故事 · 大红船</span></div><div class="who"><i style="background:var(--deep)">爸</i></div></div>
+            <div class="row srow" data-story="zoo" data-age="2-3" data-type="动物" data-mine="1" data-kw="蓝呼呼 动物园 长颈鹿 大象 我的故事 AI 草稿"><div class="cov"><img src="assets/story-bear.jpg" alt=""></div><div><b>蓝呼呼第一次去动物园</b><span>草稿 · AI 起草 · 待家长确认</span></div><div class="who"><i style="background:var(--orange-ink)">AI</i></div></div>
+          </div>
+          <div class="empty" id="libEmpty">没有找到故事，换个关键词或筛选试试</div>
+        </section>
+
+        <!-- 创作 -->
+        <section class="pane" data-s="create">
+          <div class="brandrow"><b>创作故事</b><span class="badge sun">家长已解锁</span></div>
+          <div class="opt3">
+            <button class="opt g" data-go="editor"><b>自己写</b><span>一页一句话，配上照片或插画</span></button>
+            <button class="opt p" data-go="ai"><b>AI 帮忙写</b><span>说一句话，生成草稿和插画描述</span></button>
+            <button class="opt s" data-go="import"><b>导入故事</b><span>TXT · PDF · Word · 粘贴</span></button>
+          </div>
+          <div class="hrow"><b>我的故事</b><span>草稿 1 · 已发布 1</span></div>
+          <div class="row" data-go="ai"><div class="cov" style="background:#FFE3C4;display:flex;align-items:center;justify-content:center;font-size:16px">AI</div><div><b>蓝呼呼第一次去动物园</b><span>AI 起草 · 待家长确认</span></div><span class="badge ai" style="margin-left:auto">草稿</span></div>
+          <div class="row" data-go="editor"><div class="cov"><img src="assets/story-fox.jpg" alt=""></div><div><b>小花要喝水</b><span>手写 · 已发布 · 4 页</span></div><span class="badge" style="margin-left:auto">已发布</span></div>
+          <div class="hint">创作前和保存前都会经过家长验证；AI 生成的内容一律先进入草稿，家长确认后才进入故事库。</div>
+        </section>
+
+        <!-- 故事编辑器 -->
+        <section class="pane" data-s="editor">
+          <div class="brandrow"><span class="right"><button class="back" data-go="create" aria-label="返回">‹</button><b>故事编辑器</b></span><span class="badge grey" id="estepLabel">1 / 6</span></div>
+          <div class="esteps" id="esteps"><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div>
+
+          <div class="estep on" data-e="1">
+            <h6>1 填写故事资料<small>标题、年龄、故事类型</small></h6>
+            <div class="field"><label>标题</label><input value="小熊第一次去公园" aria-label="标题"></div>
+            <div style="font-size:11px;color:var(--ink2);margin:6px 2px 4px">适合年龄</div>
+            <div class="chips" data-single><span class="chip">0–1 岁</span><span class="chip on">1–2 岁</span><span class="chip">2–3 岁</span></div>
+            <div style="font-size:11px;color:var(--ink2);margin:6px 2px 4px">故事类型</div>
+            <div class="chips" data-single><span class="chip on">生活故事</span><span class="chip">睡前故事</span><span class="chip">认知故事</span><span class="chip">动物故事</span><span class="chip">冒险故事</span></div>
+          </div>
+
+          <div class="estep" data-e="2">
+            <h6>2 创建故事页面<small>每页只讲一个小情节，一两句话</small></h6>
+            <div class="pagelist">
+              <div class="pgitem"><i>1</i><span>今天，小熊起床了。</span></div>
+              <div class="pgitem"><i>2</i><span>小熊穿上鞋子，准备去公园玩。</span></div>
+              <div class="pgitem"><i>3</i><span>到了公园，小熊看到一只漂亮的小蝴蝶。</span></div>
+              <div class="pgitem"><i>4</i><span>小熊开心地说：你好，小蝴蝶！</span></div>
+            </div>
+            <button class="btn ghost wide" style="margin-top:8px" data-act="toast" data-msg="已添加第 5 页（原型示意）">+ 添加一页</button>
+            <div class="hint">可拖动调整页面顺序，支持添加、删除页面。</div>
+          </div>
+
+          <div class="estep" data-e="3">
+            <h6>3 选择角色<small>角色与故事分离，可重复使用、自由组合</small></h6>
+            <div class="pickgrid" id="editorChars">
+              <div class="pick" data-pick><img src="assets/hoo.png" alt="">蓝呼呼</div>
+              <div class="pick" data-pick><img src="assets/toodloo.png" alt="">红涂涂</div>
+              <div class="pick sel" data-pick><img src="assets/chickedy.png" alt="">奇奇</div>
+              <div class="pick sel" data-pick><img src="assets/chick.png" alt="">叽叽</div>
+              <div class="pick" data-pick><img src="assets/peekaboo.png" alt="">躲躲</div>
+              <div class="pick" data-pick><img src="assets/big-red-boat.png" alt="">大红船</div>
+            </div>
+          </div>
+
+          <div class="estep" data-e="4">
+            <h6>4 选择插画<small>每页可选预设插画，或生成原创插画</small></h6>
+            <div class="pickwrap" id="editorPics">
+              <div class="pick sel" data-pick><img src="assets/story-bear.jpg" alt="">小熊与蝴蝶</div>
+              <div class="pick" data-pick><img src="assets/story-duck.jpg" alt="">小鸭子池塘</div>
+              <div class="pick" data-pick><img src="assets/story-moon.jpg" alt="">晚安小床</div>
+              <div class="pick" data-pick><img src="assets/story-rainbow.jpg" alt="">彩虹</div>
+            </div>
+            <div class="hint" style="background:#FFE3C4;color:#8A4A0F">AI 生成原创插画：固定使用同一套布偶角色风格，每页只有一个主角，背景干净。</div>
+          </div>
+
+          <div class="estep" data-e="5">
+            <h6>5 添加声音<small>选择真实录音、个人声音或系统朗读</small></h6>
+            <div class="optrow sel"><div class="av" style="background:var(--red-deep)">妈</div><div><b>妈妈的声音</b><span>已录 12 页 · 逐页录音</span></div><em>录音</em></div>
+            <div class="optrow"><div class="av" style="background:var(--deep)">爸</div><div><b>爸爸的声音</b><span>个人声音已授权 · 本机合成</span></div><em>个人声音</em></div>
+            <div class="optrow"><div class="av" style="background:#93A5B8">系</div><div><b>系统朗读</b><span>未录制的页面自动使用</span></div><em>兜底</em></div>
+            <button class="btn ghost wide" data-go="recorder" style="margin-top:4px">去录音室录一页</button>
+          </div>
+
+          <div class="estep" data-e="6">
+            <h6>6 预览和保存<small>从头播放，检查文字、画面和声音是否同步</small></h6>
+            <div class="draft">
+              <div style="height:92px;border-radius:12px;overflow:hidden;margin-bottom:8px"><img src="assets/story-bear.jpg" alt="" style="width:100%;height:100%;object-fit:cover"></div>
+              <b style="font-size:11px;color:var(--ink2)">第 1 页 / 共 4 页</b>
+              <div style="font-weight:700;font-size:14px;margin-top:2px">今天，小熊起床了。</div>
+              <div class="meta"><span>角色：奇奇、叽叽</span><span>讲述：妈妈的声音</span><span>自动翻页 · 1.0x</span></div>
+            </div>
+            <div class="hint">检查无误后保存。保存草稿不会发布给宝宝；「保存并发布」后进入故事库。</div>
+          </div>
+
+          <div class="edfoot">
+            <button class="btn ghost" id="eprev" data-act="eprev">上一步</button>
+            <button class="btn" id="enext" data-act="enext">下一步</button>
+          </div>
+        </section>
+
+        <!-- AI 帮忙创作 -->
+        <section class="pane" data-s="ai">
+          <div class="brandrow"><span class="right"><button class="back" data-go="create" aria-label="返回">‹</button><b>AI 帮忙创作</b></span><span class="badge ai">AI 草稿</span></div>
+          <div class="chips" data-single><span class="chip on">主角：蓝呼呼</span><span class="chip">主角：红涂涂</span><span class="chip">主角：躲躲</span><span class="chip">1–2 岁</span></div>
+          <textarea class="prompt" id="aiPrompt" aria-label="故事提示">写一个关于宝宝第一次去动物园的故事，适合1岁半的小朋友。</textarea>
+          <button class="btn ai wide" id="aiBtn" style="margin-top:8px">生成故事草稿</button>
+          <div class="loading" id="aiLoading">正在用本地模板生成标题、分页文字和插画描述…</div>
+          <div class="draft" id="aiResult" style="display:none">
+            <h6><span>本地模板草稿 · 待家长确认</span><span class="badge ai">躲躲橙标记</span></h6>
+            <b>蓝呼呼第一次去动物园</b>
+            <div class="dp"><b>第 1 页</b>蓝呼呼今天起得早早的，背上小书包出发了。</div>
+            <div class="dp"><b>第 2 页</b>动物园里，大象正在用鼻子洗澡。</div>
+            <div class="dp"><b>第 3 页</b>长颈鹿低下头，轻轻说：蓝呼呼，你好呀。</div>
+            <div class="dp"><b>第 4 页</b>蓝呼呼挥挥手，开心地回家了。</div>
+            <div class="meta"><span>角色：蓝呼呼、叽叽</span><span>场景：动物园</span><span>插画：4 页原创插画描述</span></div>
+            <div style="display:flex;gap:6px;margin-top:10px"><button class="btn ghost sm" style="flex:1" data-act="toast" data-msg="原型示意：可修改文字">修改文字</button><button class="btn ghost sm" style="flex:1" data-act="toast" data-msg="原型示意：可更换插画">换一张图</button></div>
+            <button class="btn wide" style="margin-top:7px" data-act="toast" data-msg="已确认，加入故事库（家长已审核）">确认，加入故事库</button>
+          </div>
+          <div class="hint">阶段 4 先用本地模板生成：按主角、主题、年龄段从预置模板和句式库里拼出故事标题、故事内容、每一页的文字、插画描述、角色和场景，不联网、不花钱、不涉及 API Key，儿童数据不出设备。父母只需要输入一句话；家长确认后才进入故事库。以后要升级，再把同一入口换成真实模型接口（经安全服务端网关）。</div>
+        </section>
+
+        <!-- 导入故事 -->
+        <section class="pane" data-s="import">
+          <div class="brandrow"><span class="right"><button class="back" data-go="create" aria-label="返回">‹</button><b>导入故事</b></span><span class="badge">方式 C</span></div>
+          <div class="opt3" id="impFormats">
+            <button class="opt s" data-fmt><b>TXT</b><span>纯文本文件</span></button>
+            <button class="opt s" data-fmt><b>PDF</b><span>扫描件需 OCR</span></button>
+            <button class="opt s" data-fmt><b>Word</b><span>.docx 文档</span></button>
+            <button class="opt s" data-fmt><b>粘贴</b><span>手动复制文字</span></button>
+          </div>
+          <textarea class="prompt" id="impText" aria-label="导入内容">今天，小熊起床了。小熊穿上鞋子，准备去公园玩。到了公园，小熊看到一只漂亮的小蝴蝶。小熊开心地说：你好，小蝴蝶！</textarea>
+          <button class="btn wide" id="impBtn" style="margin-top:8px">自动分页</button>
+          <div class="draft" id="impResult" style="display:none">
+            <h6><span>已拆分为 4 页</span><span class="badge">适合 1–2 岁</span></h6>
+            <div class="dp"><b>第 1 页</b>今天，小熊起床了。</div>
+            <div class="dp"><b>第 2 页</b>小熊穿上鞋子，准备去公园玩。</div>
+            <div class="dp"><b>第 3 页</b>到了公园，小熊看到一只漂亮的小蝴蝶。</div>
+            <div class="dp"><b>第 4 页</b>小熊开心地说：你好，小蝴蝶！</div>
+            <button class="btn wide" style="margin-top:9px" data-go="editor">进入故事编辑器</button>
+          </div>
+          <div class="hint">系统可以把故事自动分成适合宝宝阅读的多个页面。导入前会要求家长验证。</div>
+        </section>
+
+        <!-- 我的 -->
+        <section class="pane" data-s="mine">
+          <div class="brandrow"><b>我的</b><span class="badge sun">家长已解锁</span></div>
+          <div class="babycard">
+            <div class="ava"><img src="assets/chick.png" alt="宝宝头像"></div>
+            <div><b>宝宝</b><span>1 岁 8 个月 · 用于推荐和年龄分层</span></div>
+          </div>
+          <div class="mine" data-go="voice"><div><b>家庭声音库</b><span>爸爸、妈妈 · 2 个声音</span></div><span class="arr">›</span></div>
+          <div class="mine" data-go="create"><div><b>我的故事</b><span>草稿 1 · 已发布 1</span></div><span class="arr">›</span></div>
+          <div class="mine" data-go="chars"><div><b>角色图鉴</b><span>Twirlywoos 一家 · 6 位角色</span></div><span class="arr">›</span></div>
+          <div class="mine" data-go="settings"><div><b>宝宝资料</b><span>名字、生日 · 只存本机</span></div><span class="arr">›</span></div>
+          <div class="mine" data-go="settings"><div><b>设置与家长中心</b><span>定时播放 · 自动连播 · 存储与隐私</span></div><span class="arr">›</span></div>
+          <div class="hint">不做公开社区，不采集宝宝不必要的个人信息；家庭录音默认只保存在本机，iCloud 备份由家长主动开启。</div>
+        </section>
+
+        <!-- 家庭声音库 -->
+        <section class="pane" data-s="voice">
+          <div class="brandrow"><span class="right"><button class="back" data-go="mine" aria-label="返回">‹</button><b>家庭声音库</b></span><span class="badge sun">家长已解锁</span></div>
+          <div class="srow" data-voice="爸爸"><div class="sic blue">爸</div><div><b>爸爸的声音</b><span>已录制 · 可用于讲故事</span></div><em>已完成</em></div>
+          <div class="srow" data-voice="妈妈"><div class="sic">妈</div><div><b>妈妈的声音</b><span>已录制 · 可用于讲故事</span></div><em>已完成</em></div>
+          <div class="srow" data-voice="爷爷"><div class="sic blue">＋</div><div><b>添加新的声音</b><span>爷爷、奶奶或其他家庭成员</span></div><em class="add">添加</em></div>
+          <div class="hrow"><b>两种声音方案</b><span>都支持</span></div>
+          <div class="modetwo">
+            <button class="mode" data-go="recorder"><b>模式 A 真实录音</b><span>爸爸妈妈亲自为故事录音，每页一段。</span><em>第一阶段</em></button>
+            <button class="mode ai" data-go="clone"><b>模式 B 个人声音</b><span>苹果「个人声音」，本机朗读所有故事。</span><em>第二阶段</em></button>
+          </div>
+          <div class="setblock">
+            <b>每一页的声音从哪里来（自动匹配）</b>
+            <div class="kv"><span>1 本人录音</span><b>这位讲述人录过这一页，优先播放</b></div>
+            <div class="kv"><span>2 个人声音</span><b>没录过的页面用个人声音朗读文字</b></div>
+            <div class="kv"><span>3 系统朗读</span><b>都没有时用系统自带语音</b></div>
+          </div>
+          <div class="hint">录音室里有爸爸和妈妈两条独立声音线，可分别录制、试听、重录。声音跟着讲述人走，不绑定在整本故事上。模式 B 使用苹果「个人声音」：家长在系统设置里创建，App 授权后调用，录音不上传。</div>
+        </section>
+
+        <!-- 录音室 -->
+        <section class="pane pinkbg" data-s="recorder">
+          <div class="brandrow"><span class="right"><button class="back" data-go="voice" aria-label="返回">‹</button><b>录音室 · <span id="recWho">爸爸</span></b></span><span class="badge">逐页录音</span></div>
+          <div class="recsteps"><b>1 选页面</b><span>2 录制</span><span>3 试听</span><span>4 保存</span></div>
+          <div class="recbox">
+            <p class="recline">小鸭子学游泳 · 第 <span id="recPage">2</span> 页，共 5 页</p>
+            <p class="recsent" id="recSent">小鸭子扑通一声，跳进了水里。</p>
+            <div class="wave" id="wave"><i style="height:10px"></i><i style="height:26px"></i><i style="height:16px"></i><i style="height:34px"></i><i style="height:20px"></i><i style="height:38px"></i><i style="height:14px"></i><i style="height:30px"></i><i style="height:22px"></i><i style="height:36px"></i><i style="height:12px"></i><i style="height:28px"></i><i style="height:18px"></i><i style="height:24px"></i></div>
+            <button class="recbtn" id="recBtn" aria-label="开始或暂停录音"><i></i></button>
+            <div class="rectime" id="recTime">00:00</div>
+            <div class="rechint" id="recHint">点击开始录音 · 照着上面的句子念</div>
+          </div>
+          <div class="recnav">
+            <button class="btn ghost sm" data-act="recprev">上一页</button>
+            <button class="btn ghost sm" data-act="recplay">试听</button>
+            <button class="btn ghost sm" data-act="recnext">下一页</button>
+          </div>
+          <button class="btn wide" style="margin-top:10px" data-act="recsave">保存本页</button>
+          <div class="recdone" id="recdone"><span>第 1 页 已保存</span><span>第 2 页 未录</span><span>第 3 页 未录</span><span>第 4 页 未录</span><span>第 5 页 未录</span></div>
+          <div class="hint">逐页录制是默认方式：修改第 3 页内容，只需要重录第 3 页，不必重录整个故事。录音默认只保存在本机。</div>
+        </section>
+
+        <!-- 个人声音（模式 B） -->
+        <section class="pane" data-s="clone">
+          <div class="brandrow"><span class="right"><button class="back" data-go="voice" aria-label="返回">‹</button><b>个人声音 · 爸爸</b></span><span class="badge ai">模式 B · 第二阶段</span></div>
+          <div class="recsteps"><b>1 系统创建</b><span>2 App 授权</span><span>3 选择声音</span><span>4 完成</span></div>
+          <div class="recbox" style="background:#FFE3C4;text-align:left;padding:16px 14px">
+            <p class="recline" style="color:#9A5A1E">第 1 步 · 在系统设置里创建（App 不能代录样本）</p>
+            <p class="recsent" style="font-size:13.5px;margin-bottom:8px">设置 → 辅助功能 → 个人声音，朗读约 15 分钟提示句，并打开「允许 App 请求使用」。</p>
+            <div class="kv"><span>支持语言</span><b>普通话（中国大陆）等 3 种</b></div>
+            <div class="kv"><span>系统要求</span><b>iOS 17 及以上</b></div>
+            <div class="kv"><span>声音在哪</span><b>本机生成，不上传</b></div>
+          </div>
+          <button class="btn ai wide" id="pvSettingsBtn" style="margin-top:8px">打开系统设置创建个人声音</button>
+          <label class="consent" style="margin-top:10px"><input type="checkbox" id="cloneConsent"><span>我确认已在系统设置里创建了<b>本人</b>的个人声音，并同意 Twirl Story 使用它朗读故事，可随时停用。</span></label>
+          <button class="btn wide" id="pvAuthBtn" disabled>请求使用个人声音</button>
+          <div class="draft" id="pvResult" style="display:none">
+            <h6><span>已获得授权</span><span class="badge ai">个人声音</span></h6>
+            <div class="optrow sel" style="margin-bottom:0"><div class="av" style="background:var(--deep)">爸</div><div><b>爸爸的个人声音</b><span>本机合成 · 可用于所有故事</span></div><em>已选择</em></div>
+          </div>
+          <button class="btn ai wide" id="pvDoneBtn" disabled style="margin-top:8px">完成，用这个声音讲故事</button>
+          <div class="hint">个人声音由苹果在设备本地生成和合成，录音不会离开设备；支持英语（美国）、普通话（中国大陆）、西班牙语（墨西哥），支持机型以系统里是否显示入口为准。音色比商业克隆平，效果不满意时可在阶段 4 接入第三方声音克隆（需上传样本、明确授权并提供删除入口）。</div>
+        </section>
+
+        <!-- 角色图鉴 -->
+        <section class="pane" data-s="chars">
+          <div class="brandrow"><span class="right"><button class="back" data-go="home" aria-label="返回">‹</button><b>Twirlywoos 一家</b></span><span class="badge">已获授权 · 6 位</span></div>
+          <div class="chars2">
+            <div class="c"><img src="assets/hoo.png" alt="蓝呼呼"><b>蓝呼呼 · Great BigHoo</b><span>个子最大，喜欢探索，负责发现新事物。</span></div>
+            <div class="c"><img src="assets/toodloo.png" alt="红涂涂"><b>红涂涂 · Toodloo</b><span>爱唱歌、爱跳舞，是家里的开心果。</span></div>
+            <div class="c"><img src="assets/chickedy.png" alt="奇奇"><b>奇奇 · Chickedy</b><span>黄色双胞胎之一，爱跟着哥哥姐姐转。</span></div>
+            <div class="c"><img src="assets/chick.png" alt="叽叽"><b>叽叽 · Chick</b><span>黄色双胞胎之一，好奇心满满。</span></div>
+            <div class="c"><img src="assets/peekaboo.png" alt="躲躲"><b>躲躲 · Peekaboo</b><span>害羞的小家伙，喜欢躲在大红船上。</span></div>
+            <div class="c"><img src="assets/big-red-boat.png" alt="大红船"><b>大红船 · Big Red Boat</b><span>Twirlywoos 一家住的大红船。</span></div>
+          </div>
+          <div class="hint">角色素材取自 StickPNG 的 Twirlywoos 分类页（已取得授权）。每个角色有自己的形象、名字、声音和简单动作（挥手、跳跃、眨眼）；角色与故事分离，每个故事可重复使用相同角色，也可自由组合。</div>
+        </section>
+
+        <!-- 设置 -->
+        <section class="pane" data-s="settings">
+          <div class="brandrow"><span class="right"><button class="back" data-go="mine" aria-label="返回">‹</button><b>设置与家长中心</b></span></div>
+          <div class="setblock">
+            <b>宝宝资料（只存本机）</b>
+            <div class="kv"><span>名字</span><b>宝宝</b></div>
+            <div class="kv"><span>生日</span><b>2025-04-20</b></div>
+            <div class="kv"><span>年龄</span><b>1 岁 8 个月</b></div>
+          </div>
+          <div class="setblock">
+            <b>播放</b>
+            <div class="toggle on" data-toggle><span></span>睡眠模式：故事结束后自动停止播放</div>
+            <div class="toggle on" data-toggle><span></span>自动连播下一本</div>
+            <div class="toggle on" data-toggle><span></span>关闭屏幕后继续播放</div>
+            <div class="toggle" data-toggle><span></span>故事结束后说晚安（结尾动画）</div>
+            <div class="chips" data-single style="margin-top:6px"><span class="chip">关闭</span><span class="chip">5 分钟</span><span class="chip on">10 分钟</span><span class="chip">15 分钟</span></div>
+            <div class="chips" data-single style="margin-top:6px"><span class="chip">0.8x</span><span class="chip on">1.0x</span><span class="chip">1.2x</span></div>
+          </div>
+          <div class="setblock">
+            <b>存储与隐私</b>
+            <div class="kv"><span>故事与录音</span><b>本机存储</b></div>
+            <div class="toggle" data-toggle><span></span>iCloud 备份（家长主动开启）</div>
+            <div class="toggle on" data-toggle><span></span>进入管理功能需要家长验证</div>
+            <button class="btn ghost sm" style="margin-top:4px;color:#D92D36;border-color:#D92D36" data-act="toast" data-msg="原型示意：删除前会再次确认，并删除声音模型">删除录音和声音模型</button>
+          </div>
+        </section>
+
+        <!-- 故事播放器 / 宝宝模式 -->
+        <section class="pane kid" data-s="player">
+          <div class="kstage">
+            <div class="kscene" id="kscene" style="background-image:url('assets/story-duck.jpg')">
+              <span class="kexit" id="exitBtn">长按 3 秒退出</span>
+              <button class="knarr" id="narrBtn" type="button"><b id="narrName">妈妈</b><span id="narrSrc">录音</span></button>
+              <img class="kchar" id="kchar" src="assets/chick.png" alt="角色">
+              <div class="kgrad"></div>
+              <div class="ktext">
+                <h5 id="ktitle">小鸭子学游泳</h5>
+                <p id="ktext">小鸭子扑通一声，跳进了水里。</p>
+                <div class="kdots" id="kdots"></div>
+                <div class="kprogress"><i id="kbar"></i></div>
+              </div>
+            </div>
+            <div class="kctl">
+              <div class="krow main">
+                <button data-act="prev" aria-label="上一页"><svg viewBox="0 0 24 24"><path d="M17 4L7 12l10 8z"/></svg></button>
+                <button data-act="toggle" id="playBtn" class="big" aria-label="暂停"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg></button>
+                <button data-act="next" aria-label="下一页"><svg viewBox="0 0 24 24"><path d="M7 4l10 8-10 8z"/></svg></button>
+              </div>
+              <div class="krow sub">
+                <button class="ksoft on" data-act="auto" id="autoBtn">自动翻页 · 开</button>
+                <button class="ksoft" data-act="speed" id="speedBtn">语速 1.0x</button>
+                <button class="ksoft" data-act="replay">重播本页</button>
+              </div>
+            </div>
+            <div class="kend" id="kend">
+              <div class="kend-card">
+                <b>故事讲完啦</b>
+                <span>晚安，做个好梦。</span>
+                <div><button class="btn" data-act="again">再听一遍</button><button class="btn ghost" data-act="home">返回首页</button></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 底部导航 -->
+        <div class="tabbar" id="tabbar">
+          <button data-t="home" class="act"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg>首页</button>
+          <button data-t="lib"><svg viewBox="0 0 24 24"><path d="M4 4h5a3 3 0 013 3 3 3 0 013-3h5v14h-5a3 3 0 00-3 3 3 3 0 00-3-3H4z"/></svg>故事库</button>
+          <button data-t="create"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>创作</button>
+          <button data-t="mine"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>我的</button>
+        </div>
+
+        <!-- 讲述人弹层 -->
+        <div class="sheet" id="sheet">
+          <h5>谁来讲故事？</h5>
+          <p class="shint">记住上次的讲述人，下次点一下就能直接听</p>
+          <div class="optrow sel" data-narr="妈妈"><div class="av" style="background:var(--red-deep)">妈</div><div><b>妈妈</b><span>已录 12 页 · 逐页录音</span></div><em>录音</em></div>
+          <div class="optrow" data-narr="爸爸"><div class="av" style="background:var(--deep)">爸</div><div><b>爸爸</b><span>个人声音 · 本机合成</span></div><em>个人声音</em></div>
+          <div class="optrow" data-narr="奶奶"><div class="av" style="background:var(--yellow-deep);color:var(--ink)">奶</div><div><b>奶奶</b><span>未录制 · 将用系统朗读</span></div><em>系统朗读</em></div>
+          <button class="btn wide" id="playStartBtn" style="margin-top:6px">开始播放 · 进入宝宝模式</button>
+        </div>
+
+        <!-- 家长验证 -->
+        <div class="gate" id="gate">
+          <h5>请家长验证</h5>
+          <p>回答正确后才能继续</p>
+          <div class="q" id="gateQ">7 + 5 = ?</div>
+          <div class="disp" id="disp"></div>
+          <div class="pad">
+            <button data-k="1">1</button><button data-k="2">2</button><button data-k="3">3</button>
+            <button data-k="4">4</button><button data-k="5">5</button><button data-k="6">6</button>
+            <button data-k="7">7</button><button data-k="8">8</button><button data-k="9">9</button>
+            <span class="blank"></span><button data-k="0">0</button><button data-k="del" aria-label="删除">删</button>
+          </div>
+          <button class="ghostbtn" id="gateCancel">返回，不验证了</button>
+        </div>
+
+        <div class="toast" id="toast"></div>
+      </div></div>
+      <figcaption><b>可交互原型：家长模式与宝宝模式</b>首页、故事库、创作（三方式）、故事编辑器 6 步、我的、家庭声音库、录音室、个人声音、设置、角色图鉴，以及讲述人选择、宝宝模式播放器和家长验证。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="player">
+  <h2><i>6</i>故事播放系统</h2>
+  <p>PDF 指出这是宝宝使用频率最高的页面，应该重点打磨。播放界面建议分成四层：</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:16%">层次</th><th>内容</th></tr></thead>
+    <tbody>
+      <tr><td>背景</td><td>根据故事自动切换场景</td></tr>
+      <tr><td>角色</td><td>布偶角色，可眨眼、挥手、跳动</td></tr>
+      <tr><td>文字</td><td>当前页面的一两句话</td></tr>
+      <tr><td>控制</td><td>播放、暂停、上一页、下一页</td></tr>
+    </tbody>
+  </table></div>
+  <h3>具体交互（PDF 第 14 页）</h3>
+  <div class="rules">
+    <div class="rule"><b>故事播放</b>
+      <ul><li>进入故事后自动显示第一页。</li><li>点击播放，开始讲故事。</li><li>讲完本页后，停顿 1–2 秒，再翻页。</li><li>可以关闭自动翻页。</li><li>可以重复播放当前页面。</li><li>退出故事时记住播放进度。</li></ul>
+    </div>
+    <div class="rule"><b>声音、画面与宝宝模式</b>
+      <ul><li>声音和画面必须同步：讲到「小熊发现了一只蝴蝶」，画面就切换到小熊看蝴蝶，而不是一直展示故事封面。</li><li>点击播放、暂停、继续、上一页、下一页；可切换讲故事的人、调整播放速度。</li><li>点屏幕任意位置就是下一页；整本读完可自动连播下一本。</li><li>支持睡眠模式、5 / 10 / 15 分钟定时播放；关闭屏幕后继续播放、蓝牙耳机播放、音量淡入淡出、播放状态恢复。</li></ul>
+    </div>
+  </div>
+</section>
+
+<section id="voice">
+  <h2><i>7</i>双模式声音系统</h2>
+  <p>PDF 第 14 页建议把真实录音和 AI 声音克隆设计为同一个声音管理系统，而不是两个独立功能。两者都挂在「家庭声音库」下，按讲述人（爸爸、妈妈、爷爷、奶奶）管理。模式 B 已确认先用苹果「个人声音」实现，第三方克隆留作阶段 4 可选增强。</p>
+  <h3>家庭声音库（PDF 第 5–6 页）</h3>
+  <div class="card" style="padding:18px 22px">
+    <div class="srow" style="cursor:default"><div class="sic blue">爸</div><div><b>爸爸的声音</b><span>已录制 · 可用于讲故事</span></div><em>已完成</em></div>
+    <div class="srow" style="cursor:default;margin-bottom:0"><div class="sic">妈</div><div><b>妈妈的声音</b><span>已录制 · 可用于讲故事</span></div><em>已完成</em></div>
+    <div class="srow" style="cursor:default;margin:8px 0 0;border-style:dashed"><div class="sic blue">＋</div><div><b>添加新的声音</b><span>爷爷、奶奶或其他家庭成员</span></div><em class="add">添加</em></div>
+  </div>
+
+  <h3>模式 A：真实录音（第一阶段）</h3>
+  <p>爸爸妈妈亲自把故事读出来，每个故事保存对应的录音。这是默认方式，真实录音以<b>每一页单独录制</b>为默认，修改第 3 页只需要重录第 3 页。</p>
+  <div class="rules">
+    <div class="rule"><b>能力</b>
+      <ul><li>每页录制一段声音。</li><li>支持重录、试听、删除。</li><li>可以将同一段录音应用到多个故事。</li><li>可以在无网络时播放。</li></ul>
+    </div>
+    <div class="rule"><b>优点与取舍</b>
+      <ul><li>优点：声音百分之百是父母自己的；技术简单；不需要 AI 声音克隆；语气由家长控制，最自然。</li><li>取舍：每个故事都需要重新录制；如果修改故事内容，需要重新录音。</li></ul>
+    </div>
+  </div>
+  <div class="lane" style="margin-top:14px">
+    <b>真实录音流程（PDF 第 15 页）</b>
+    <div class="flow"><span class="step">进入声音录制室</span><span class="ar">→</span><span class="step">选择爸爸或妈妈</span><span class="ar">→</span><span class="step">选择录音模式：真实录音</span><span class="ar">→</span><span class="step">选择故事页面</span><span class="ar">→</span><span class="step">录制本页声音</span><span class="ar">→</span><span class="step">试听</span><span class="ar">→</span><span class="step">保存录音</span><span class="ar">→</span><span class="step">绑定故事页面</span></div>
+  </div>
+
+  <h3>模式 B：个人声音（第二阶段，已确认采用苹果「个人声音」）</h3>
+  <p>已确认先用苹果「个人声音」（Personal Voice）实现模式 B：家长在系统设置里创建自己的个人声音，Twirl Story 获得授权后调用系统朗读，把爸爸或妈妈的声音用在任何故事文字上，创建一次即可用于所有故事。声音在设备本地生成和合成，录音不会离开设备，不需要服务端，也没有字数费用。</p>
+  <div class="lane" style="margin-top:6px">
+    <b>家长侧准备（在系统设置里完成，App 不能代录样本）</b>
+    <div class="flow"><span class="step">进入声音录制室</span><span class="ar">→</span><span class="step">选择爸爸或妈妈</span><span class="ar">→</span><span class="step">选择模式：个人声音</span><span class="ar">→</span><span class="step ai">设置 → 辅助功能 → 个人声音</span><span class="ar">→</span><span class="step ai">朗读约 15 分钟提示句</span><span class="ar">→</span><span class="step ai">打开「允许 App 请求使用」</span></div>
+  </div>
+  <div class="lane" style="margin-top:14px">
+    <b>App 内流程</b>
+    <div class="flow"><span class="step">回到 App · 勾选确认</span><span class="ar">→</span><span class="step ai">请求使用个人声音（系统授权弹窗）</span><span class="ar">→</span><span class="step ai">在系统语音里选择个人声音</span><span class="ar">→</span><span class="step ai">输入 / 选择故事文字</span><span class="ar">→</span><span class="step ai">系统朗读生成语音</span><span class="ar">→</span><span class="step">绑定故事页面</span></div>
+  </div>
+  <div class="rules">
+    <div class="rule"><b>支持的能力</b>
+      <ul><li>爸爸声音讲故事；妈妈声音讲故事。</li><li>爸爸妈妈轮流讲故事。</li><li>不同角色使用不同声音。</li><li>每个故事都可以使用同一个声音，创建一次即可用于所有故事。</li><li>离线可用：个人声音在本机合成。</li></ul>
+    </div>
+    <div class="rule"><b>限制与注意</b>
+      <ul><li>系统要求 iOS 17 及以上，设备是否支持以「设置 → 辅助功能 → 个人声音」里是否显示入口为准。</li><li>支持语言为英语（美国）、普通话（中国大陆）、西班牙语（墨西哥）；粤语、台湾国语不在录制列表内。</li><li>音色比商业克隆平，情感和韵律有限；家长需要自己花约 15 分钟在系统设置里完成创建。</li><li>App 只能调用系统朗读，不能导出音频文件；声音的创建和删除都在系统设置里完成，App 内提供停用入口和指引。</li><li>苹果主要把个人声音定位为无障碍辅助用途，申请授权时用户可能拒绝；家庭自用不涉及上架，风险可忽略。</li></ul>
+    </div>
+  </div>
+  <p class="hint">阶段 4 可选增强：如果试听后中文自然度不满足，可接入第三方声音克隆服务（录制 3–5 分钟样本 → 上传授权的语音样本 → 建立专属声音 → 输入故事文字 → 生成语音）。届时必须明确告知录音素材会被上传，取得本人明确授权，并提供停止、删除、重录入口；OpenAI 的文字生成接口不等于声音克隆服务。实现上把 VoiceCloneService 做成协议，苹果个人声音与第三方各做一个 provider，便于替换。</p>
+
+  <h3>每一页的声音从哪里来</h3>
+  <p>播放时，系统按下面的顺序为每一页找声音，找到就用。这样未录制的页面也有声音，换讲述人也不用重录。</p>
+  <div class="rules" style="grid-template-columns:repeat(3,1fr)">
+    <div class="rule"><b>1 本人录音</b><p style="font-size:14.5px;color:var(--ink2);margin:4px 0 0">这位讲述人录过这一页，优先播放录音。</p></div>
+    <div class="rule"><b>2 个人声音</b><p style="font-size:14.5px;color:var(--ink2);margin:4px 0 0">没录过的页面，用这位讲述人的个人声音朗读文字。</p></div>
+    <div class="rule"><b>3 系统朗读</b><p style="font-size:14.5px;color:var(--ink2);margin:4px 0 0">没有录音也没有个人声音时，用系统自带语音朗读。</p></div>
+  </div>
+  <h3>两种录音方式怎么选</h3>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:16%"></th><th>逐页录音（模式 A）</th><th>个人声音（模式 B）</th></tr></thead>
+    <tbody>
+      <tr><td>做法</td><td>打开故事，照着每一页的句子念一遍</td><td>在系统设置创建个人声音（约 15 分钟），App 授权后由系统朗读任何文字</td></tr>
+      <tr><td>花费时间</td><td>每个故事几分钟，按故事累计</td><td>一次性约 15 分钟，之后不再需要录</td></tr>
+      <tr><td>自然程度</td><td>最自然，语气由你控制</td><td>接近本人，但语调偏平、情感有限</td></tr>
+      <tr><td>隐私</td><td>录音只在本机</td><td>声音在本机生成和合成，不上传</td></tr>
+      <tr><td>设备要求</td><td>任意 iOS 版本，需要麦克风权限</td><td>iOS 17 及以上，且设备支持个人声音</td></tr>
+      <tr><td>适合</td><td>最常听的几个故事、睡前故事</td><td>自己添加的新故事、页数多的故事</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="create">
+  <h2><i>8</i>创作故事：三种方式</h2>
+  <p>PDF 强调这是整个 App 最重要的差异化功能之一，父母可以通过三种方式添加故事，结果都进入同一个故事库。</p>
+
+  <h3>方式 A：自己写故事</h3>
+  <p>例如标题：小熊第一次去公园。内容：今天，小熊起床了。小熊穿上鞋子，准备去公园玩。到了公园，小熊看到一只漂亮的小蝴蝶。小熊开心地说：你好，小蝴蝶！</p>
+  <div class="lane">
+    <b>流程：故事编辑器 6 步（PDF 第 15–16 页）</b>
+    <div class="flow"><span class="step">1 填写故事资料</span><span class="ar">→</span><span class="step">2 创建故事页面</span><span class="ar">→</span><span class="step">3 选择角色</span><span class="ar">→</span><span class="step">4 选择插画</span><span class="ar">→</span><span class="step">5 添加声音</span><span class="ar">→</span><span class="step">6 预览和保存</span></div>
+    <ul style="margin:6px 0 0;padding-left:20px;font-size:15px">
+      <li><b>填写故事资料：</b>标题（小熊第一次去海边）、年龄（1–2 岁）、故事类型（生活故事）。</li>
+      <li><b>创建故事页面：</b>第 1 页「小熊起床了。」第 2 页「小熊来到海边。」第 3 页「小熊看见了大海。」第 4 页「小熊开心地回家了。」</li>
+      <li><b>选择角色：</b>选择蓝呼呼、红涂涂、奇奇、叽叽、躲躲等 Twirlywoos 角色（已获授权）。</li>
+      <li><b>选择插画：</b>每页可以选择预设插画，或生成原创插画。</li>
+      <li><b>添加声音：</b>选择爸爸、妈妈的真实录音，或者使用 AI 声音。</li>
+      <li><b>预览和保存：</b>从头播放，检查文字、画面和声音是否同步。</li>
+    </ul>
+  </div>
+  <div class="rule" style="margin-top:14px"><b>故事编辑器建议支持</b>
+    <ul style="columns:2;font-size:15px"><li>拖动调整页面顺序</li><li>添加、删除页面</li><li>更改角色</li><li>更换背景</li><li>重新录音</li><li>预览整个故事</li><li>保存草稿</li></ul>
+  </div>
+
+  <h3>方式 B：AI 帮忙创作</h3>
+  <p>父母只需要输入一句话，例如：「写一个关于宝宝第一次去动物园的故事，适合 1 岁半的小朋友。」</p>
+  <p>已确认阶段 4 先用<b>本地模板</b>生成草稿：在设备端按「主角 + 主题 + 年龄段」从预置模板和句式库里拼出标题、分页文字、插画描述、角色和场景，不联网、零成本、没有 API Key，儿童数据也不出设备。以后想升级，再把同一个入口换成真实模型接口（经安全服务端网关），生成结果仍然先进入草稿由家长确认。</p>
+  <div class="lane">
+    <b>AI 自动生成（阶段 4：本地模板）</b>
+    <div class="flow"><span class="step ai">故事标题</span><span class="step ai">故事内容</span><span class="step ai">每一页的文字</span><span class="step ai">每一页的插画描述</span><span class="step ai">角色和场景</span><span class="ar">→</span><span class="step hi">草稿 · 家长确认</span><span class="ar">→</span><span class="step">进入故事库</span></div>
+  </div>
+
+  <h3>方式 C：导入故事</h3>
+  <p>支持 <b>TXT、PDF、Word、手动复制粘贴</b>。系统可以把故事自动分成适合宝宝阅读的多个页面，导入前需要家长验证。</p>
+
+  <h3>给 0–3 岁写故事的规则</h3>
+  <div class="rules">
+    <div class="rule"><b>文字</b><ul><li>0–1 岁：每页 5–8 个字，多用叠词和拟声词。</li><li>1–2 岁：每页一句话，重复同一个句式。</li><li>2–3 岁：每页 1–2 句，有简单的因果。</li></ul></div>
+    <div class="rule"><b>图片</b><ul><li>每页只有一个主角，背景干净。</li><li>AI 插画固定使用同一套 Twirlywoos 布偶角色风格（已获授权），风格与角色资产保持一致。</li><li>家长照片会在本机缩小后再使用。</li></ul></div>
+  </div>
+</section>
+
+<section id="age">
+  <h2><i>9</i>分龄设计与家长控制</h2>
+  <p>PDF 第 8 页指出，这个年龄段不适合设计成复杂的游戏 App，建议以听觉体验为核心。</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:16%">年龄</th><th>故事设计</th></tr></thead>
+    <tbody>
+      <tr><td>0–1 岁</td><td>简单声音、重复词汇、轻柔语调、短故事</td></tr>
+      <tr><td>1–2 岁</td><td>动物声音、颜色、日常生活、简单互动</td></tr>
+      <tr><td>2–3 岁</td><td>简单情节、情绪表达、生活习惯、角色冒险</td></tr>
+    </tbody>
+  </table></div>
+  <h3>值得加入的功能（PDF 第 8 页）</h3>
+  <div class="rules">
+    <div class="rule"><b>播放与陪伴</b>
+      <ul><li>睡眠模式：故事结束后自动停止播放。</li><li>定时播放：5 分钟、10 分钟、15 分钟。</li><li>离线模式：下载故事后不需要网络。</li><li>自动连续播放。</li><li>关闭屏幕后继续播放（后台音频、锁屏控制）。</li><li>无广告、无复杂外链。</li></ul>
+    </div>
+    <div class="rule"><b>家长控制中心（v2 补充）</b>
+      <ul><li>进入创作、我的、声音管理、导入文件、退出宝宝模式前做家长验证（算术题）。</li><li>宝宝模式下长按左上角 3 秒才出现退出入口。</li><li>每次最长播放时长由家长设置；到点自动停下。</li><li>删除录音、声音模型前二次确认。</li><li>宝宝资料只存本机，不做公开社区。</li></ul>
+    </div>
+  </div>
+</section>
+
+<section id="data">
+  <h2><i>10</i>数据模型</h2>
+  <p>PDF 第 19 页给出 7 个核心模型，v2 补充了故事来源、状态和设置。全部先存在本机（SwiftData），iCloud 备份由家长主动开启。</p>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:22%">数据模型</th><th>主要字段</th></tr></thead>
+    <tbody>
+      <tr><td>ChildProfile 宝宝资料</td><td><code>id, name, birthday</code>（+ 头像、自动计算年龄）</td></tr>
+      <tr><td>Story 故事</td><td><code>id, title, category, cover, ageRange</code>（+ source 内置/手写/AI/导入、status 草稿/已发布、characterIds）</td></tr>
+      <tr><td>StoryPage 故事页</td><td><code>id, storyId, pageIndex, text, image</code>（+ 角色、背景、简单动效）</td></tr>
+      <tr><td>Character 角色</td><td><code>id, name, assetPath, expressions</code>（+ 颜色、性格、动作）</td></tr>
+      <tr><td>VoiceProfile 声音配置</td><td><code>id, name, type, providerVoiceId</code>（+ 状态 未录制/已录制/个人声音已授权、是否启用）</td></tr>
+      <tr><td>AudioAsset 音频资产</td><td><code>id, pageId, voiceId, filePath</code>（+ source 录音/克隆/系统朗读、duration）</td></tr>
+      <tr><td>PlaybackProgress 播放进度</td><td><code>storyId, pageIndex, updatedAt</code></td></tr>
+      <tr><td>Settings 设置（v2）</td><td>上次讲述人、自动连播、单次最长播放时长、朗读速度、iCloud 备份开关</td></tr>
+    </tbody>
+  </table></div>
+  <p class="hint">声音部分的两个关键对象：<b>VoiceProfile</b> 用来保存爸爸、妈妈的声音配置；<b>AudioAsset</b> 用来保存某个故事页面对应的录音文件或 AI 生成的音频。这样一个故事可以自由切换爸爸、妈妈的声音，而不需要重新制作故事插画。</p>
+</section>
+
+<section id="tech">
+  <h2><i>11</i>技术架构（iOS）</h2>
+  <p>PDF 强烈建议采用 <b>Local First（本地优先）</b> 架构：普通故事、录音、角色图片优先存储在 iPhone / iPad 本地；只有 AI 生成故事、AI 插画、第三方声音克隆等需要云端处理时才联网（个人声音在本机合成）。开发需要 Mac 上的 Xcode 才能编译、真机测试和上架；<b>目前暂无 Mac</b>，先停留在设计与文案阶段，之后可用 Mac、云端 Mac 或 CI 的 macOS 运行器构建，代码本身在 Windows 上也能先写好。</p>
+  <h3>技术选型</h3>
+  <div class="tbl-wrap"><table class="tbl">
+    <thead><tr><th style="width:24%">模块</th><th>技术</th></tr></thead>
+    <tbody>
+      <tr><td>iOS 界面</td><td>SwiftUI（iPhone / iPad，圆角设计 <code>.fontDesign(.rounded)</code>）</td></tr>
+      <tr><td>动画</td><td>SwiftUI Animation / Lottie</td></tr>
+      <tr><td>本地录音</td><td>AVFoundation：AVAudioRecorder / AVAudioEngine</td></tr>
+      <tr><td>音频播放</td><td>AVPlayer / AVAudioEngine（后台播放、锁屏控制、音频会话管理）</td></tr>
+      <tr><td>系统默认语音</td><td>AVSpeechSynthesizer</td></tr>
+      <tr><td>AI 故事生成</td><td>阶段 4 先用本地模板（设备端规则 + 预置句式库，不联网）；后续可选接入 OpenAI API（或同类模型），经安全服务端网关访问</td></tr>
+      <tr><td>AI 声音克隆</td><td>已确认先采用苹果「个人声音」（iOS 17+，AVSpeechSynthesizer + requestPersonalVoiceAuthorization）；第三方声音克隆 TTS 服务作为阶段 4 可选增强</td></tr>
+      <tr><td>数据库</td><td>SwiftData，本地优先；iCloud 备份可选（PDF 原稿的 Supabase 仅作可选的云端存储）</td></tr>
+      <tr><td>图片存储</td><td>本机 App 沙盒（Resources / Application Support），可选 Supabase Storage</td></tr>
+      <tr><td>用户登录</td><td>家庭自用无需登录；如需同步可选 Sign in with Apple</td></tr>
+      <tr><td>音频格式</td><td>AAC / M4A，兼顾体积和音质</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>系统架构（PDF 第 19 页）</h3>
+  <div class="arch">
+    <div class="layer"><b>界面层 · SwiftUI UI</b><div class="cells"><span>宝宝模式播放器</span><span>首页</span><span>故事库</span><span>创作 / 故事编辑器</span><span>家庭声音库 / 录音室</span><span>设置</span><span>家长验证</span></div></div>
+    <div class="archarrow">↓</div>
+    <div class="layer"><b>引擎层</b><div class="cells"><span>Story Engine 故事引擎</span><span>Voice Engine 声音引擎</span><span>Character Engine 角色引擎</span><span>AI Service Gateway 网关</span></div></div>
+    <div class="archarrow">↓</div>
+    <div class="layer"><b>系统能力与本地存储</b><div class="cells"><span>SwiftData</span><span>AVFoundation</span><span>Local Image Assets</span><span>Local File Storage</span><span>AVSpeechSynthesizer</span></div></div>
+    <div class="archarrow">↓（仅 AI 功能联网）</div>
+    <div class="layer cloud"><b>可选云端 · 经 Internet 访问</b><div class="cells"><span>AI Story Generation</span><span>Voice Cloning / TTS</span><span>AI 插画生成</span></div></div>
+  </div>
+  <div class="tbl-wrap" style="margin-top:14px"><table class="tbl">
+    <thead><tr><th>音频类型</th><th>实现</th><th>是否需要网络</th></tr></thead>
+    <tbody>
+      <tr><td>父母真实录音</td><td>AVAudioRecorder / AVAudioEngine</td><td>否</td></tr>
+      <tr><td>系统默认语音</td><td>AVSpeechSynthesizer</td><td>视系统语音资源而定</td></tr>
+      <tr><td>个人声音 / AI 克隆声音</td><td>苹果「个人声音」（默认，AVSpeechSynthesizer）/ 第三方语音 API（可选）</td><td>个人声音否；第三方是</td></tr>
+    </tbody>
+  </table></div>
+  <h3>还要实现的播放能力（PDF 第 20 页）</h3>
+  <div class="flow"><span class="step">后台音频播放</span><span class="step">锁屏后继续播放</span><span class="step">蓝牙耳机播放</span><span class="step">音量淡入淡出</span><span class="step">播放结束自动翻页</span><span class="step">播放状态恢复</span></div>
+
+  <h3>Xcode 项目目录结构（PDF 第 20–21 页）</h3>
+  <pre class="code">TwirlStory/
+├─ App/
+│  ├─ TwirlStoryApp.swift
+│  └─ AppCoordinator.swift
+├─ Models/
+│  ├─ Story.swift
+│  ├─ StoryPage.swift
+│  ├─ Character.swift
+│  ├─ VoiceProfile.swift
+│  └─ AudioAsset.swift
+├─ Features/
+│  ├─ Home/
+│  ├─ StoryLibrary/
+│  ├─ StoryPlayer/
+│  ├─ StoryCreator/
+│  ├─ StoryEditor/
+│  ├─ VoiceStudio/
+│  ├─ VoiceRecorder/
+│  └─ Settings/
+├─ Services/
+│  ├─ StoryService.swift
+│  ├─ AudioService.swift
+│  ├─ RecordingService.swift
+│  ├─ VoiceCloneService.swift
+│  └─ AIStoryService.swift
+├─ Resources/
+│  ├─ Characters/
+│  ├─ Backgrounds/
+│  ├─ Illustrations/
+│  ├─ Sounds/
+│  └─ Stories/
+└─ Persistence/
+   ├─ DataStore.swift
+   └─ FileStorage.swift</pre>
+</section>
+
+<section id="privacy">
+  <h2><i>12</i>数据安全、合规与开发路线</h2>
+  <h3>数据安全与家庭隐私（PDF 第 20 页，8 条）</h3>
+  <div class="rule"><ol>
+    <li>不做公开用户社区。</li>
+    <li>不采集宝宝不必要的个人信息。</li>
+    <li>家庭录音默认只保存在本地。</li>
+    <li>iCloud 备份由家长主动开启。</li>
+    <li>设置页提供录音和声音模型删除入口。</li>
+    <li>进入声音管理、导入文件等家长功能时增加家长验证。</li>
+    <li>AI 服务的 API Key 不能直接写在 iOS App 内，应通过安全的服务端代理访问（阶段 4 先用本地模板，不涉及 API Key；接入真实模型时再启用网关）。</li>
+    <li>AI 创作内容必须先由家长审核，再进入宝宝故事库。</li>
+  </ol></div>
+  <h3>上架规定（v2 补充）</h3>
+  <div class="rules">
+    <div class="rule"><b>App Store 儿童类目</b>
+      <ul><li>不能有广告和第三方广告、分析组件。</li><li>购买、外部链接和家长区域前必须有家长验证。</li><li>收集儿童信息需要监护人同意，宝宝资料只存本机。</li><li>角色必须是原创，或已取得授权：Twirlywoos 角色已获授权，授权文件（版权方书面许可）需留存备查；StickPNG 网站本身不授予商用权利。</li></ul>
+    </div>
+    <div class="rule"><b>声音克隆的明确授权</b>
+      <ul><li>只使用家长本人的声音，不上传他人声音。</li><li>个人声音由家长在系统设置里创建和删除，App 仅在授权后调用，录音不出设备。</li><li>如阶段 4 接入第三方云端克隆，必须明确告知素材会被上传，并支持停止、删除、重录。</li></ul>
+    </div>
+  </div>
+
+  <h3>开发路线（PDF 第 21 页四阶段，融合 v2）</h3>
+  <p class="hint">当前暂无 Mac，阶段 1 的 Xcode 工程暂不启动；在做设计稿和 SwiftUI 源码准备阶段可以正常推进，等到有 Mac 或云端 Mac 再编译、真机测试。</p>
+  <div class="roadmap">
+    <div class="phase"><em>阶段 1</em><b>基础 App</b><ul><li>首页及底部导航</li><li>故事库</li><li>故事播放</li><li>故事编辑</li><li>本地数据存储</li><li>宝宝模式与家长验证</li></ul><small>目标：可以正常创建和播放故事。</small></div>
+    <div class="phase"><em>阶段 2</em><b>家庭声音</b><ul><li>爸爸、妈妈声音管理</li><li>实时录音</li><li>试听和重录</li><li>每页声音绑定</li><li>后台播放</li></ul><small>目标：宝宝可以听爸爸妈妈亲自录制的故事。</small></div>
+    <div class="phase"><em>阶段 3</em><b>角色与动画</b><ul><li>Twirlywoos 布偶角色素材（已授权）</li><li>角色表情</li><li>简单动作</li><li>故事场景</li><li>页面转场</li></ul><small>目标：形成独特的故事视觉体验。</small></div>
+    <div class="phase"><em>阶段 4</em><b>AI 功能</b><ul><li>AI 故事生成（先用本地模板，后续可选真实接口）</li><li>第三方声音克隆（可选增强）</li><li>自动生成语音</li><li>AI 插画生成</li><li>导入故事（TXT / PDF / Word）</li></ul><small>目标：实现只录一次声音，就能讲不同故事。</small></div>
+  </div>
+</section>
+
+<section id="mvp">
+  <h2><i>13</i>MVP 验收标准与待确认事项</h2>
+  <h3>Twirl Story V1 开发验收清单（PDF 第 22 页，0 / 11）</h3>
+  <div class="checklist">
+    <span>打开 App，看到可爱的布偶角色</span>
+    <span>浏览预设故事</span>
+    <span>点击故事，听完整整个故事</span>
+    <span>创建一个自己的故事</span>
+    <span>将故事拆分为多个页面</span>
+    <span>录制爸爸的声音</span>
+    <span>录制妈妈的声音</span>
+    <span>为每一页选择不同的讲述声音</span>
+    <span>关闭屏幕后继续听故事</span>
+    <span>保存故事，下次继续播放</span>
+    <span>无网络时播放已保存的故事</span>
+  </div>
+  <h3>最终体验（PDF 第 23 页）</h3>
+  <div class="card" style="font-size:15.5px">
+    <p>晚上，宝宝躺在床上，打开 App，选择「妈妈的声音」。点击一个故事，小布偶蓝呼呼出现在屏幕上。妈妈的声音开始讲：「从前，有一个可爱的小熊，今天它要去寻找彩虹……」</p>
+    <p>故事结束后，小熊挥挥手，说晚安。第二天，爸爸又可以用自己的声音讲一个全新的故事，不需要重新录制整本故事。</p>
+    <p style="margin:0"><b>这就是这款 App 最核心的价值：让科技帮助父母，把亲子陪伴变成可以一直保存的回忆。</b></p>
+  </div>
+  <h3>需要你确认的事项</h3>
+  <p style="font-size:15px;color:var(--ink2)">已确认（2026-12-31）：产品名定为 <b style="color:var(--ink)">Twirl Story</b>；模式 B 声音克隆先用 <b style="color:var(--ink)">苹果「个人声音」</b>；角色直接采用 <b style="color:var(--ink)">Twirlywoos 布偶</b>（用户已取得授权，素材取自 StickPNG 的 Twirlywoos 分类页）；阶段 4 的 AI 故事生成先用 <b style="color:var(--ink)">本地模板</b>，真实模型接口留作后续可选；开发设备：<b style="color:var(--ink)">目前暂无 Mac</b>，暂不进入 Xcode 工程，待有 Mac 或云端 Mac 后再开始编译与真机测试。全文、原型与工程目录已统一。</p>
+  <ol class="open">
+    <li><b>角色授权文件：</b>请留存版权方的书面授权（StickPNG 站点本身不授予商用权利），上架或分发前需要能出示。</li>
+  </ol>
+</section>
+
+<footer>Twirl Story · 设计方案 v3 · 2026 年 12 月 31 日 · 基于 v2 初步设计与 ChatGPT 方案 PDF（24 页）融合整理</footer>
+</main>
+</div>
+
+<script>
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const screen = $('#screen');
+  const panes = $$('.pane');
+  const tabbar = $('#tabbar');
+  const sheet = $('#sheet');
+  const gate = $('#gate');
+  const disp = $('#disp');
+  const toastEl = $('#toast');
+  let unlocked = false, afterGate = 'home', current = 'home';
+  let gateAnswer = 0, gateInput = '';
+  let toastTimer;
+  const tabOf = {home:'home', lib:'lib', create:'create', editor:'create', ai:'create', import:'create', mine:'mine', voice:'mine', recorder:'voice', clone:'voice', settings:'mine', chars:'mine'};
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('on'), 1900);
+  }
+
+  /* ---------- 页面切换 ---------- */
+  function go(name){
+    if(current === 'player' && name !== 'player') stopPlayer();
+    current = name;
+    screen.scrollTop = 0;
+    panes.forEach(p => p.classList.toggle('on', p.dataset.s === name));
+    screen.classList.toggle('kidmode', name === 'player');
+    const tab = tabOf[name];
+    $$('button', tabbar).forEach(b => b.classList.toggle('act', b.dataset.t === tab));
+    const pane = panes.find(p => p.dataset.s === name);
+    if(pane) pane.scrollTop = 0;
+    if(name === 'player') startPlayer();
+    if(name === 'recorder') resetRecorder();
+    if(name === 'clone') resetClone();
+  }
+
+  /* ---------- 家长验证 ---------- */
+  function askGate(next){
+    afterGate = next || current;
+    const a = 3 + Math.floor(Math.random() * 7);
+    const b = 3 + Math.floor(Math.random() * 7);
+    gateAnswer = a + b;
+    gateInput = '';
+    $('#gateQ').textContent = a + ' + ' + b + ' = ?';
+    disp.textContent = '';
+    disp.classList.remove('err');
+    gate.classList.add('on');
+  }
+  function closeGate(){ gate.classList.remove('on'); }
+  $('#gateCancel').addEventListener('click', closeGate);
+  gate.addEventListener('click', e => {
+    const k = e.target.closest('[data-k]');
+    if(!k) return;
+    const v = k.dataset.k;
+    if(v === 'del'){ gateInput = gateInput.slice(0, -1); disp.textContent = gateInput; return; }
+    if(gateInput.length >= 2) return;
+    gateInput += v;
+    disp.textContent = gateInput;
+    if(parseInt(gateInput, 10) === gateAnswer){
+      setTimeout(() => { unlocked = true; closeGate(); go(afterGate); }, 220);
+    } else if(gateInput.length >= String(gateAnswer).length){
+      disp.classList.add('err');
+      setTimeout(() => { disp.classList.remove('err'); gateInput = ''; disp.textContent = ''; }, 450);
+    }
+  });
+
+  /* ---------- 底部导航 ---------- */
+  tabbar.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if(!b) return;
+    const t = b.dataset.t;
+    if((t === 'create' || t === 'mine') && !unlocked){ askGate(t); return; }
+    go(t);
+  });
+
+  /* ---------- 通用点击委托 ---------- */
+  document.addEventListener('click', e => {
+    const goEl = e.target.closest('[data-go]');
+    if(goEl){ e.preventDefault(); go(goEl.dataset.go); return; }
+    const act = e.target.closest('[data-act]');
+    if(act && !act.dataset.act.match(/^(prev|next|toggle|auto|speed|replay|again|home)$/)){
+      if(act.dataset.act === 'toast'){ toast(act.dataset.msg || '原型示意'); }
+      else handleAct(act.dataset.act);
+    }
+    const chip = e.target.closest('.chips .chip');
+    if(chip){
+      const box = chip.parentElement;
+      if(box.hasAttribute('data-single')) $$('.chip', box).forEach(c => c.classList.toggle('on', c === chip));
+      else if(box.id === 'libChips' || box.id === 'libTypes'){ $$('.chip', box).forEach(c => c.classList.toggle('on', c === chip)); applyLibFilter(); }
+    }
+    const pick = e.target.closest('[data-pick]');
+    if(pick && !pick.dataset.voice){ pick.classList.toggle('sel'); }
+    const tog = e.target.closest('[data-toggle]');
+    if(tog){ tog.classList.toggle('on'); }
+  });
+
+  /* ---------- 故事库筛选 ---------- */
+  function applyLibFilter(){
+    const ageChip = $('#libChips .chip.on');
+    const typeChip = $('#libTypes .chip.on');
+    const f = ageChip ? ageChip.dataset.filter : 'all';
+    const t = typeChip ? typeChip.dataset.type : 'all';
+    const q = ($('#libSearch').value || '').trim().toLowerCase();
+    let shown = 0;
+    $$('#libList .srow').forEach(r => {
+      const mine = r.dataset.mine === '1';
+      const okAge = f === 'all' ? true : f === 'mine' ? mine : r.dataset.age === f;
+      const okType = t === 'all' || r.dataset.type === t;
+      const okQ = !q || (r.dataset.kw || '').toLowerCase().includes(q) || r.querySelector('b').textContent.toLowerCase().includes(q);
+      const ok = okAge && okType && okQ;
+      r.style.display = ok ? '' : 'none';
+      if(ok) shown++;
+    });
+    $('#libEmpty').classList.toggle('on', shown === 0);
+    $('#libCount').textContent = '共 ' + shown + ' 个故事';
+    $('#continueCard').style.display = (f === 'all' && t === 'all' && !q) ? '' : 'none';
+  }
+  $('#libSearch').addEventListener('input', applyLibFilter);
+
+  /* ---------- 讲述人弹层 ---------- */
+  let pendingStory = 'duck';
+  $$('[data-open-sheet], #libList .srow').forEach(el => el.addEventListener('click', () => {
+    pendingStory = el.dataset.story || 'duck';
+    sheet.classList.add('on');
+  }));
+  sheet.addEventListener('click', e => {
+    const o = e.target.closest('.optrow');
+    if(o){ $$('.optrow', sheet).forEach(x => x.classList.toggle('sel', x === o)); return; }
+    if(e.target.closest('#playStartBtn')){
+      sheet.classList.remove('on');
+      go('player');
+    }
+  });
+
+  /* ---------- 播放器（宝宝模式） ---------- */
+  const STORIES = {
+    duck: {title:'小鸭子学游泳', img:'assets/story-duck.jpg', char:'assets/chick.png', pages:[
+      '小鸭子扑通一声，跳进了水里。','水花溅得好高，小鸭子笑了。','小鸭子找到了一片大荷叶。','它躲在荷叶下面，眨眨眼睛。','天黑了，小鸭子游回家找妈妈。']},
+    bear: {title:'小熊去公园', img:'assets/story-bear.jpg', char:'assets/hoo.png', pages:[
+      '今天，小熊起床了。','小熊穿上鞋子，准备去公园玩。','到了公园，小熊看到一只漂亮的小蝴蝶。','小熊开心地说：你好，小蝴蝶！']},
+    moon: {title:'小兔找月亮', img:'assets/story-moon.jpg', char:'assets/toodloo.png', pages:[
+      '天黑了，小兔想找月亮。','月亮躲在云朵后面，不出来。','小兔爬上小山坡，轻轻喊：月亮，你在哪儿？','月亮探出头，笑着说：晚安，小兔。']},
+    rainbow: {title:'彩虹在哪里', img:'assets/story-rainbow.jpg', char:'assets/peekaboo.png', pages:[
+      '雨停了，天空出现了一座彩虹桥。','躲躲问：彩虹的尽头有什么呢？','原来，是一群好朋友在等它。']},
+    flower: {title:'小花要喝水', img:'assets/story-fox.jpg', char:'assets/chickedy.png', pages:[
+      '奇奇在花园里种了一朵小花。','太阳出来了，小花有点渴。','奇奇提来小水壶，咕咚咕咚。','小花抬起头，笑了。']},
+    zoo: {title:'蓝呼呼第一次去动物园', img:'assets/story-bear.jpg', char:'assets/hoo.png', pages:[
+      '蓝呼呼今天起得早早的，背上小书包出发了。','动物园里，大象正在用鼻子洗澡。','长颈鹿低下头，轻轻说：蓝呼呼，你好呀。','蓝呼呼挥挥手，开心地回家了。']},
+    hide: {title:'躲躲捉迷藏', img:'assets/story-fox.jpg', char:'assets/peekaboo.png', pages:[
+      '躲躲藏在大红船后面。','红涂涂问：躲躲，你在哪儿呀？','躲躲探出头，咯咯笑：我在这儿！','大家找到躲躲啦。']},
+    boat: {title:'大红船出海', img:'assets/story-rainbow.jpg', char:'assets/big-red-boat.png', pages:[
+      '今天，大红船要出海啦。','蓝呼呼拉响汽笛，呜——','红涂涂唱起了歌。','两只小鸡跟着拍手，真开心！']}
+  };
+  const NARRATORS = [{n:'妈妈', s:'录音'}, {n:'爸爸', s:'个人声音'}, {n:'系统', s:'朗读'}];
+  const p = {story:null, idx:0, t:0, dur:6, playing:false, speed:1, auto:true, hold:0, narr:0, timer:null, finished:false};
+
+  function loadStory(id){
+    p.story = STORIES[id] || STORIES.duck;
+    p.idx = 0; p.t = 0; p.hold = 0; p.finished = false;
+    $('#kend').classList.remove('on');
+    $('#kscene').style.backgroundImage = "url('" + p.story.img + "')";
+    $('#kchar').src = p.story.char;
+    $('#ktitle').textContent = p.story.title;
+    $('#kdots').innerHTML = p.story.pages.map(() => '<i></i>').join('');
+    const sel = $('.optrow.sel', sheet);
+    p.narr = sel ? Math.max(0, NARRATORS.findIndex(x => x.n === sel.dataset.narr)) : 0;
+    renderNarr(); renderPage(); renderPlay();
+  }
+  function renderNarr(){
+    const n = NARRATORS[p.narr];
+    $('#narrName').textContent = n.n;
+    $('#narrSrc').textContent = n.s;
+  }
+  function renderPage(){
+    const pages = p.story.pages;
+    $('#ktext').textContent = pages[p.idx];
+    $$('#kdots i').forEach((d, i) => d.classList.toggle('on', i === p.idx));
+    $('#kbar').style.width = '0%';
+  }
+  function renderPlay(){
+    const btn = $('#playBtn');
+    btn.innerHTML = p.playing
+      ? '<svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z"/></svg>'
+      : '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>';
+    btn.setAttribute('aria-label', p.playing ? '暂停' : '播放');
+  }
+  function startPlayer(){
+    loadStory(pendingStory);
+    p.playing = true; renderPlay();
+    if(!p.timer) p.timer = setInterval(tick, 100);
+  }
+  function stopPlayer(){
+    if(p.timer){ clearInterval(p.timer); p.timer = null; }
+    p.playing = false;
+    p.hold = 0;
+    $('#kend').classList.remove('on');
+  }
+  function nextPage(){
+    if(p.finished) return;
+    p.hold = 0;
+    if(p.idx < p.story.pages.length - 1){ p.idx++; p.t = 0; renderPage(); }
+    else finishStory();
+  }
+  function finishStory(){
+    p.playing = false; p.finished = true; p.hold = 0;
+    $('#kbar').style.width = '100%';
+    renderPlay();
+    $('#kend').classList.add('on');
+  }
+  function tick(){
+    const dt = 0.1;
+    if(p.finished) return;
+    if(p.playing && p.hold <= 0){
+      p.t += dt * p.speed;
+      if(p.t >= p.dur){
+        if(p.auto){
+          p.t = p.dur;
+          p.hold = 1.5;             // 讲完本页停 1–2 秒再翻页
+          $('#kbar').style.width = '100%';
+          return tick();
+        } else {
+          p.t = p.dur; p.playing = false; renderPlay();
+        }
+      }
+      $('#kbar').style.width = Math.min(100, p.t / p.dur * 100) + '%';
+    } else if(p.hold > 0){
+      p.hold -= dt;
+      if(p.hold <= 0){
+        p.hold = 0;
+        if(p.idx < p.story.pages.length - 1){ p.idx++; p.t = 0; renderPage(); }
+        else finishStory();
+      }
+    }
+  }
+  // 播放器内点击
+  $('#kscene').addEventListener('click', e => {
+    if(e.target.closest('#exitBtn') || e.target.closest('#narrBtn')) return;
+    nextPage();
+  });
+  $('#narrBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    p.narr = (p.narr + 1) % NARRATORS.length;
+    renderNarr();
+    toast('讲故事的换成：' + NARRATORS[p.narr].n + ' · ' + NARRATORS[p.narr].s);
+  });
+  // 播放器控制按钮
+  const playerActs = {
+    prev(){ if(p.idx > 0){ p.idx--; p.t = 0; p.hold = 0; p.finished = false; $('#kend').classList.remove('on'); renderPage(); } },
+    next(){ nextPage(); },
+    toggle(){
+      if(p.finished){ p.finished = false; p.idx = 0; p.t = 0; $('#kend').classList.remove('on'); renderPage(); p.playing = true; renderPlay(); return; }
+      p.playing = !p.playing; renderPlay();
+    },
+    auto(){ p.auto = !p.auto; const b = $('#autoBtn'); b.classList.toggle('on', p.auto); b.textContent = '自动翻页 · ' + (p.auto ? '开' : '关'); toast(p.auto ? '自动翻页已打开' : '自动翻页已关闭，点屏幕或下一页继续'); },
+    speed(){ p.speed = p.speed === 1 ? 1.2 : p.speed === 1.2 ? 0.8 : 1; $('#speedBtn').textContent = '语速 ' + p.speed.toFixed(1) + 'x'; toast('朗读速度 ' + p.speed.toFixed(1) + 'x'); },
+    replay(){ p.t = 0; p.hold = 0; p.finished = false; $('#kend').classList.remove('on'); p.playing = true; renderPlay(); $('#kbar').style.width = '0%'; },
+    again(){ p.finished = false; p.idx = 0; p.t = 0; p.hold = 0; $('#kend').classList.remove('on'); renderPage(); p.playing = true; renderPlay(); },
+    home(){ go('home'); }
+  };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.kctl [data-act], .kend [data-act]');
+    if(!b) return;
+    const fn = playerActs[b.dataset.act];
+    if(fn) fn();
+  });
+  // 长按 3 秒退出
+  let exitTimer = null;
+  const exitBtn = $('#exitBtn');
+  exitBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    exitTimer = setTimeout(() => { exitTimer = null; askGate('home'); }, 1200);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => exitBtn.addEventListener(ev, () => { if(exitTimer){ clearTimeout(exitTimer); exitTimer = null; } }));
+
+  /* ---------- 录音室 ---------- */
+  const REC_PAGES = ['小鸭子扑通一声，跳进了水里。','水花溅得好高，小鸭子笑了。','小鸭子找到了一片大荷叶。','它躲在荷叶下面，眨眨眼睛。','天黑了，小鸭子游回家找妈妈。'];
+  const rec = {page:2, on:false, sec:0, timer:null, saved:new Set([1])};
+  let recWho = '爸爸';
+  $$('.srow[data-voice]').forEach(r => r.addEventListener('click', () => {
+    recWho = r.dataset.voice;
+    $('#recWho').textContent = recWho;
+    go('recorder');
+  }));
+  function resetRecorder(){
+    rec.page = 2; rec.sec = 0; rec.on = false;
+    stopRecTimer();
+    $('#recWho').textContent = recWho;
+    renderRec();
+  }
+  function renderRec(){
+    $('#recPage').textContent = rec.page;
+    $('#recSent').textContent = REC_PAGES[rec.page - 1];
+    $('#wave').classList.toggle('run', rec.on);
+    $('#recBtn').classList.toggle('run', rec.on);
+    $('#recHint').textContent = rec.on ? '正在录音 · 照着上面的句子念，再点一下暂停' : '点击开始录音 · 照着上面的句子念';
+    const s = rec.sec;
+    $('#recTime').textContent = String(Math.floor(s / 60)).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
+    $$('#wave i').forEach((bar, i) => { if(rec.on) bar.style.animationDelay = (i * 0.09) + 's'; else bar.style.animation = 'none'; });
+    $('#recdone').innerHTML = REC_PAGES.map((_, i) => {
+      const n = i + 1;
+      return '<span class="' + (rec.saved.has(n) ? 'done' : '') + '">第 ' + n + ' 页 ' + (rec.saved.has(n) ? '已保存' : '未录') + '</span>';
+    }).join('');
+  }
+  function stopRecTimer(){ if(rec.timer){ clearInterval(rec.timer); rec.timer = null; } }
+  $('#recBtn').addEventListener('click', () => {
+    rec.on = !rec.on;
+    if(rec.on){
+      rec.timer = setInterval(() => { rec.sec++; $('#recTime').textContent = String(Math.floor(rec.sec / 60)).padStart(2,'0') + ':' + String(rec.sec % 60).padStart(2,'0'); }, 1000);
+    } else stopRecTimer();
+    renderRec();
+  });
+  function handleAct(a){
+    if(a === 'recprev'){ if(rec.page > 1){ rec.page--; rec.sec = 0; rec.on = false; stopRecTimer(); renderRec(); } }
+    else if(a === 'recnext'){ if(rec.page < REC_PAGES.length){ rec.page++; rec.sec = 0; rec.on = false; stopRecTimer(); renderRec(); } }
+    else if(a === 'recplay'){ toast('试听第 ' + rec.page + ' 页 · ' + recWho + '的声音（原型示意）'); }
+    else if(a === 'recsave'){ rec.saved.add(rec.page); rec.on = false; stopRecTimer(); renderRec(); toast('第 ' + rec.page + ' 页已保存 · ' + recWho + '的声音'); }
+    else if(a === 'eprev'){ setStep(estep - 1); }
+    else if(a === 'enext'){
+      if(estep < 6){ setStep(estep + 1); }
+      else { toast('已保存并发布到故事库（原型示意）'); go('create'); }
+    }
+  }
+
+  /* ---------- 个人声音（模式 B） ---------- */
+  function resetClone(){
+    $('#cloneConsent').checked = false;
+    $('#pvAuthBtn').disabled = true;
+    $('#pvDoneBtn').disabled = true;
+    $('#pvResult').style.display = 'none';
+  }
+  $('#cloneConsent').addEventListener('change', e => { $('#pvAuthBtn').disabled = !e.target.checked; });
+  $('#pvSettingsBtn').addEventListener('click', () => toast('原型示意：跳转到 设置 → 辅助功能 → 个人声音'));
+  $('#pvAuthBtn').addEventListener('click', () => {
+    $('#pvResult').style.display = 'block';
+    $('#pvDoneBtn').disabled = false;
+    toast('已获得授权 · 找到 1 个个人声音（爸爸）');
+  });
+  $('#pvDoneBtn').addEventListener('click', () => { toast('已绑定爸爸的个人声音 · 本机合成'); go('voice'); });
+
+  /* ---------- 故事编辑器 6 步 ---------- */
+  let estep = 1;
+  function setStep(n){
+    estep = Math.max(1, Math.min(6, n));
+    $$('.estep').forEach(s => s.classList.toggle('on', parseInt(s.dataset.e, 10) === estep));
+    $$('#esteps i').forEach((d, i) => d.classList.toggle('on', i < estep));
+    $('#estepLabel').textContent = estep + ' / 6';
+    $('#eprev').style.visibility = estep === 1 ? 'hidden' : 'visible';
+    $('#enext').textContent = estep === 6 ? '保存并发布' : '下一步';
+    const pane = $('.pane[data-s="editor"]');
+    if(pane) pane.scrollTop = 0;
+  }
+  setStep(1);
+
+  /* ---------- AI 草稿 ---------- */
+  $('#aiBtn').addEventListener('click', () => {
+    $('#aiLoading').classList.add('on');
+    $('#aiResult').style.display = 'none';
+    setTimeout(() => {
+      $('#aiLoading').classList.remove('on');
+      $('#aiResult').style.display = 'block';
+      $('#aiResult').scrollIntoView({behavior:'smooth', block:'nearest'});
+    }, 700);
+  });
+
+  /* ---------- 导入 ---------- */
+  $('#impFormats').addEventListener('click', e => {
+    const b = e.target.closest('[data-fmt]');
+    if(!b) return;
+    $$('#impFormats .opt').forEach(o => { o.style.outline = o === b ? '2px solid var(--deep)' : 'none'; });
+  });
+  $('#impBtn').addEventListener('click', () => {
+    $('#impResult').style.display = 'block';
+    toast('已自动分成 4 个页面（原型示意）');
+  });
+})();
+</script>
+</body>
+</html>

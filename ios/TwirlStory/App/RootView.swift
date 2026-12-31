@@ -4,9 +4,6 @@ import SwiftData
 struct RootView: View {
     @Environment(\.modelContext) private var context
     @State private var coordinator = AppCoordinator()
-    @State private var unlocked = false
-    @State private var showGate = false
-    @State private var gateTarget = 0
     @State private var seeded = false
 
     var body: some View {
@@ -28,20 +25,7 @@ struct RootView: View {
         .tint(Theme.deep)
         .fontDesign(.rounded)
         .environment(coordinator)
-        .onChange(of: coordinator.selectedTab) { oldValue, newValue in
-            if (newValue == 2 || newValue == 3) && !unlocked {
-                gateTarget = newValue
-                coordinator.selectedTab = oldValue
-                showGate = true
-            }
-        }
-        .sheet(isPresented: $showGate) {
-            ParentGateView {
-                unlocked = true
-                coordinator.selectedTab = gateTarget
-                showGate = false
-            }
-        }
+        // 家长验证暂时取消：点菜单直接进入对应页面
         .sheet(item: $coordinator.narratorStory) { story in
             NarratorSheet(story: story) { narratorID in
                 coordinator.startPlayer(story, narratorID: narratorID)

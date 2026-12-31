@@ -20,7 +20,6 @@ struct StoryPlayerView: View {
     @State private var speed = 1.0
     @State private var finished = false
     @State private var finishedByTimer = false
-    @State private var showGate = false
     @State private var elapsed = 0
     @State private var setupDone = false
     @State private var holdWork: DispatchWorkItem?
@@ -94,12 +93,6 @@ struct StoryPlayerView: View {
             stopEngines()
         }
         .onReceive(ticker) { _ in tickTimer() }
-        .sheet(isPresented: $showGate) {
-            ParentGateView {
-                showGate = false
-                exitPlayer()
-            }
-        }
     }
 
     private var scene: some View {
@@ -162,23 +155,26 @@ struct StoryPlayerView: View {
         }
     }
 
+    /// 左上角退出按钮：单击直接退出宝宝模式（家长验证已暂时取消）
     private var exitPill: some View {
-        Text("长按 1 秒退出")
-            .font(.system(size: 12, weight: .bold, design: .rounded))
+        Button {
+            exitPlayer()
+        } label: {
+            HStack(spacing: 4) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 10, weight: .heavy))
+                Text("退出")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+            }
             .foregroundStyle(Theme.ink)
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(Capsule().fill(Color.white.opacity(0.86)))
-            .padding(.leading, 14)
-            .padding(.top, 14)
-            .onLongPressGesture(minimumDuration: 1.0) {
-                if playing {
-                    pauseEngine()
-                    pausedMid = true
-                    playing = false
-                }
-                showGate = true
-            }
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.white.opacity(0.88)))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, 14)
+        .padding(.top, 14)
     }
 
     private var narratorPill: some View {

@@ -12,7 +12,6 @@ struct VoiceLibraryView: View {
     @Query private var allStories: [Story]
 
     @State private var detailProfile: VoiceProfile?
-    @State private var newName = ""
     @State private var confirmDelete: VoiceProfile?
 
     private let avatarPalette = ["#F2614B", "#0F76A6", "#F8A04A", "#9B7FD4", "#3E9C6B", "#D92D36"]
@@ -23,7 +22,6 @@ struct VoiceLibraryView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     matchExplain
                     narratorList
-                    addRow
                     privacyNote
                 }
                 .padding(.horizontal, 18)
@@ -168,6 +166,8 @@ struct VoiceLibraryView: View {
             let count = VoiceMatch.recordedPageCount(voiceID: profile.id, assets: assets)
             if count > 0 {
                 TagBadge(text: "已录 \(count) 页", background: Theme.greenSoft, foreground: Theme.greenInk)
+            } else {
+                TagBadge(text: "待设置", background: Theme.orangeSoft, foreground: Theme.orangeInk)
             }
         case .personal:
             if profile.personalVoiceReady {
@@ -178,39 +178,6 @@ struct VoiceLibraryView: View {
         case .system:
             EmptyView()
         }
-    }
-
-    // MARK: - 添加讲述人
-
-    private var addRow: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "person.badge.plus")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(Theme.deep)
-            TextField("添加讲述人，如：奶奶、爷爷", text: $newName)
-                .font(.system(size: 14, design: .rounded))
-                .foregroundStyle(Theme.ink)
-            Button("添加") { addNarrator() }
-                .font(.system(size: 13, weight: .bold, design: .rounded))
-                .foregroundStyle(.white)
-                .padding(.horizontal, 14)
-                .padding(.vertical, 7)
-                .background(Capsule().fill(newName.trimmingCharacters(in: .whitespaces).isEmpty ? Theme.neutralAvatar : Theme.deep))
-                .disabled(newName.trimmingCharacters(in: .whitespaces).isEmpty)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(RoundedRectangle(cornerRadius: 16).fill(Color.white))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Theme.line, lineWidth: 1))
-    }
-
-    private func addNarrator() {
-        let name = newName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        let color = avatarPalette[profiles.count % avatarPalette.count]
-        context.insert(VoiceProfile(name: name, typeRaw: VoiceType.record.rawValue, colorHex: color))
-        newName = ""
-        try? context.save()
     }
 
     private var privacyNote: some View {

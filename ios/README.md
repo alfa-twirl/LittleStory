@@ -6,17 +6,17 @@
 
 - 首页及底部导航（首页 / 故事库 / 创作 / 我的）
 - 故事库：搜索、年龄筛选、类型筛选、继续听、我的故事
-- 故事播放（宝宝模式）：背景 + 角色 + 文字 + 控制 四层结构；点屏翻页；讲完停 1.5 秒自动翻页；上一页 / 暂停 / 下一页；重播本页；语速 0.8 / 1.0 / 1.2；系统朗读（AVSpeechSynthesizer）；记住播放进度；整本读完可自动连播下一本；定时播放（5 / 10 / 15 分钟）；长按左上角 1 秒 + 家长验证退出
+- 故事播放（宝宝模式）：背景 + 角色 + 文字 + 控制 四层结构；点屏翻页；讲完停 1.5 秒自动翻页；上一页 / 暂停 / 下一页；重播本页；语速 0.8 / 1.0 / 1.2；系统朗读（AVSpeechSynthesizer）；记住播放进度；整本读完可自动连播下一本；定时播放（5 / 10 / 15 分钟）；左上角「退出」按钮单击直接退出
 - 故事编辑（自己写）：6 步编辑器 —— 故事资料 → 页面文字 → 选择角色 → 选择插画 → 添加声音 → 预览试听 → 保存草稿 / 保存并发布；支持编辑与删除自己的故事
 - 我的：宝宝资料、我的故事入口、角色图鉴、设置与家长中心
 - 设置：宝宝资料、睡眠模式（停止连播）、定时播放、朗读速度、iCloud 备份开关（仅记录）、删除我的故事
 - 本地数据存储：SwiftData（Story / StoryPage / StoryCharacter / VoiceProfile / AudioAsset / PlaybackProgress / AppSettings）
-- 宝宝模式与家长验证：进入「创作」「我的」及退出宝宝模式前需通过算术题验证
+- 宝宝模式与家长验证：家长验证当前暂时关闭（进入「创作」「我的」、退出播放器均直接可用）；`ParentGateView` 保留，后续可随时恢复
 - 内置 6 个预设故事与 6 位 Twirlywoos 角色（素材与配色见设计稿第 3 章）
 
 ## 阶段 2 范围（本次新增 · 家庭声音）
 
-- **家庭声音库**（我的 → 家庭声音库）：讲述人列表与管理，可添加「奶奶 / 爷爷」等新讲述人、重命名、删除（删除时连带清理录音文件与记录）
+- **家庭声音库**（我的 → 家庭声音库）：固定「妈妈」「爸爸」两位讲述人，未设置时均显示「待设置」；可重命名、删除（删除时连带清理录音文件与记录）。「添加其他讲述人」功能暂时隐藏，后续可恢复
 - **录音室逐页录音**（AVAudioRecorder）：选故事 → 选页 → 照句录制，实时波形与计时，录音过短自动丢弃；试听 / 重录 / 保存；保存为 AAC 存到本机 `Application Support/Recordings`，按 `AudioAsset(pageID × voiceID)` 绑定到具体页面
 - **苹果「个人声音」**（iOS 17+）：授权申请（`AVSpeechSynthesizer.requestPersonalVoiceAuthorization`）、系统个人声音列表选用、试听；未开启个人声音的页面自动回退系统朗读
 - **讲述人选择**：播放前的弹层换成真实讲述人（逐页录音 / 个人声音 / 系统朗读），记住上次的选择（`AppSettings.lastNarratorID`），下次一键开始
@@ -52,7 +52,7 @@ ios/
 ├─ TwirlStory.xcodeproj          Xcode 工程（使用文件夹同步组，新增 Swift 文件自动进工程）
 ├─ Config/Info.plist             后台音频、麦克风用途说明、启动屏
 └─ TwirlStory/
-   ├─ App/                       TwirlStoryApp、RootView（Tab + 家长验证）、AppCoordinator（含播放路由）、Theme
+   ├─ App/                       TwirlStoryApp、RootView（Tab）、AppCoordinator（含播放路由）、Theme
    ├─ Models/                    Story、StoryPage、StoryCharacter、VoiceProfile（讲述人）、AudioAsset、PlaybackProgress、AppSettings
    ├─ Persistence/               SeedData（内置故事 / 角色 / 默认讲述人 / 默认设置）
    ├─ Services/                  SpeechService（系统/个人声音朗读）、AudioRecorderService（录音室）、

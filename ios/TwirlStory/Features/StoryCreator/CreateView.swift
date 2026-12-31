@@ -79,7 +79,7 @@ struct CreateView: View {
                     }
                 }
 
-                Text("创作前需要家长验证；保存草稿不会发布给宝宝，保存并发布后进入故事库。")
+                Text("保存草稿不会发布给宝宝，保存并发布后进入故事库。")
                     .font(.system(size: 11, design: .rounded))
                     .foregroundStyle(Theme.ink2)
                     .padding(10)

@@ -45,7 +45,7 @@ struct SettingsView: View {
                 Section("存储与隐私") {
                     LabeledContent("故事与录音", value: "本机存储")
                     Toggle("iCloud 备份（家长主动开启）", isOn: $settings.iCloudBackup)
-                    LabeledContent("家长验证", value: "已开启")
+                    LabeledContent("家长验证", value: "已关闭")
                     Button("删除我的故事与草稿", role: .destructive) {
                         deleteUserStories()
                     }

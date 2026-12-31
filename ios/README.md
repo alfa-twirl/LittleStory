@@ -37,6 +37,16 @@ ios/
    └─ Resources/                 Assets.xcassets（App 图标、强调色）、Characters、Illustrations
 ```
 
+## 云端打包（Codemagic · 未签名 IPA）
+
+仓库根目录的 `codemagic.yaml` 提供手动触发的工作流 `ios-livecontainer-ipa`（`working_directory: ios`，Xcode 16.0）：用 `xcodebuild` 做 Release 免签名构建，把 `TwirlStory.app` 按 `Payload/` 结构压成 `TwirlStory-livecontainer-unsigned.ipa`，供 LiveContainer（JIT-Less 自动重签）、SideStore / AltStore 或 Sideloadly 安装。不需要 Apple Developer 证书和描述文件。
+
+1. 打开 https://codemagic.io/start/ → 用 GitHub 登录 → 选择仓库 `alfa-twirl/LittleStory`
+2. 选择 `codemagic.yaml` 配置 → 选中工作流 `ios-livecontainer-ipa` → Start new build（只手动触发，push 不自动消耗免费分钟）
+3. 构建完成后在 Artifacts 下载 `TwirlStory-livecontainer-unsigned.ipa`
+
+注意：Codemagic 拉的是 GitHub 上的代码，改完工程要先 push 到 `main` 再构建；如提示 `xcode: "16.0"` 不可用，改成当时支持的 16.x 或 `latest` 即可。构建脚本里的校验步骤会打印 `Info.plist` 关键字段（含 `UIBackgroundModes=audio`）并确认 IPA 未签名。
+
 ## 说明
 
 - 工程按 Xcode 16+ 的 `PBXFileSystemSynchronizedRootGroup`（objectVersion 77）编写，`TwirlStory/` 目录下的文件会自动加入编译，无需手动拖入工程。

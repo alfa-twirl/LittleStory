@@ -1,0 +1,123 @@
+# Codemagic 构建配置 —— 产出可直接导入 LiveContainer 的「未签名 IPA」。
+#
+# 重要：Codemagic 要求本文件必须位于【仓库根目录】且文件名严格为 codemagic.yaml。
+# 本仓库的原生 iOS 工程在 ios/ 子目录（TwirlStory.xcodeproj），因此用 working_directory: ios。
+#
+# 为什么是「未签名」：和参考项目 inventory-reminder 一样，LiveContainer 在 JIT-Less 模式下
+# 会用从 SideStore / AltStore 导入的证书给 guest app 重新签名，所以 CI 完全不需要
+# Apple Developer 证书、不需要 provisioning profile、也不需要 ExportOptions.plist。
+# 产物是标准 Payload/TwirlStory.app 结构的 zip，LiveContainer 的「+」可直接选取安装。
+#
+# 与 Flutter 项目的区别：Twirl Story 是原生 SwiftUI 工程（无 Flutter / CocoaPods），
+# 这里直接用 xcodebuild 做 Release 免签名构建（CODE_SIGNING_ALLOWED=NO），
+# 再从 DerivedData 里取出 TwirlStory.app 打包。工程使用 Xcode 16 的文件夹同步组
+# （objectVersion 77），所以 Xcode 必须不低于 16.0。
+#
+# 免费额度：Codemagic Free 每月 500 分钟 Mac mini M2、1 个并发、artifact 保留 30 天。
+# 单次构建约 5~15 分钟（无 Flutter 依赖，比 Flutter 工程更快）。
+
+workflows:
+  ios-livecontainer-ipa:
+    name: iOS · LiveContainer 未签名 IPA
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    working_directory: ios
+
+    environment:
+      # 工程为原生 SwiftUI（iOS 17.0+），Xcode 16.0 即可编译；如提示该版本不可用，
+      # 改成 Codemagic 当时支持的 16.x 或 latest（Xcode 26 也能打开本工程）。
+      xcode: "16.0"
+
+    # 不配置 triggering：只手动触发，避免每次 push 白耗 macOS 免费分钟。
+    scripts:
+      - name: 打印工具链与工程信息（排错用）
+        script: |
+          set -e
+          xcodebuild -version
+          swift --version
+          echo "工作目录: $PWD"
+          echo "==> 工程 target / scheme"
+          xcodebuild -list -project TwirlStory.xcodeproj
+          echo "==> 关键文件"
+          ls -la TwirlStory.xcodeproj/project.pbxproj Config/Info.plist
+          ls TwirlStory/Resources/Characters | head -20
+
+      - name: 编译 iOS Release（跳过代码签名）
+        script: |
+          set -e
+          xcodebuild \
+            -project TwirlStory.xcodeproj \
+            -scheme TwirlStory \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM="" \
+            build
+
+          APP="build/DerivedData/Build/Products/Release-iphoneos/TwirlStory.app"
+          test -d "$APP" || { echo "❌ 未找到构建产物：$APP"; exit 1; }
+          echo "✅ 编译完成：$APP"
+
+      - name: 打包为 LiveContainer 可导入的 IPA
+        script: |
+          set -e
+          APP="build/DerivedData/Build/Products/Release-iphoneos/TwirlStory.app"
+          test -d "$APP" || { echo "❌ 未找到构建产物：$APP"; exit 1; }
+
+          WD="$(pwd)"
+          STAGE="build/ipa-stage"
+          OUT_DIR="build/ipa"
+          OUT="$OUT_DIR/TwirlStory-livecontainer-unsigned.ipa"
+
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE/Payload" "$OUT_DIR"
+          cp -R "$APP" "$STAGE/Payload/"
+
+          # 清掉可能残留的签名文件，保证是干净的未签名包
+          rm -rf "$STAGE/Payload/TwirlStory.app/_CodeSignature" \
+                 "$STAGE/Payload/TwirlStory.app/embedded.mobileprovision"
+
+          rm -f "$OUT"
+          # $OUT 已是绝对路径；-y 保留 .app 内的符号链接结构
+          (cd "$STAGE" && zip -qry "$WD/$OUT" Payload)
+          echo "✅ 已生成：$OUT"
+
+      - name: 校验 IPA 结构与签名状态
+        script: |
+          set -e
+          IPA="build/ipa/TwirlStory-livecontainer-unsigned.ipa"
+          APP="build/ipa-stage/Payload/TwirlStory.app"
+          test -f "$IPA" || { echo "❌ 未找到 IPA：$IPA"; exit 1; }
+
+          echo "==> Payload 结构"
+          unzip -l "$IPA" | grep -E "Payload/TwirlStory\.app/(Info.plist|TwirlStory)$" \
+            || { echo "❌ IPA 不是标准 Payload/TwirlStory.app 结构"; exit 1; }
+
+          echo "==> Info.plist 关键字段"
+          plutil -p "$APP/Info.plist" \
+            | grep -E "CFBundleIdentifier|CFBundleDisplayName|MinimumOSVersion|CFBundleShortVersionString|UIBackgroundModes|audio"
+
+          echo "==> 签名状态"
+          if unzip -l "$IPA" | grep -q "_CodeSignature/CodeResources"; then
+            echo "ℹ️  检测到内嵌签名；LiveContainer 仍会用自己的证书重签。"
+          else
+            echo "✅ 未签名，符合 LiveContainer JIT-Less 导入预期。"
+          fi
+
+          echo "==> 产物"
+          ls -lh "$IPA"
+
+    # artifacts 路径相对「仓库 clone 根目录」，不是 working_directory。
+    artifacts:
+      - $CM_BUILD_DIR/ios/build/ipa/*.ipa
+
+    # 想让手机直接收下载链接，可在 Codemagic UI 的 publishing / Email 里加收件人，
+    # 或取消下面注释并换成自己的邮箱：
+    # publishing:
+    #   email:
+    #     recipients:
+    #       - you@example.com

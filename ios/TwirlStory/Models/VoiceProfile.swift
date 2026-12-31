@@ -23,10 +23,24 @@ final class VoiceProfile {
     @Attribute(.unique) var id: UUID
     var name: String
     var typeRaw: String          // record / personal
-    var voiceIdentifier: String  // personal：选用的系统个人声音标识
-    var colorHex: String         // 头像圆底色
+    // 注意：阶段 2 新增字段必须用「可选类型」存储。
+    // SwiftData 轻量迁移只允许新增可选列；若新增必填列且无默认值，旧库迁移会失败导致启动闪退。
+    var voiceIdentifierStorage: String?
+    var colorHexStorage: String?
     var isEnabled: Bool
     var createdAt: Date
+
+    /// personal：选用的系统个人声音标识（旧库迁移后为 nil，读出空串）
+    var voiceIdentifier: String {
+        get { voiceIdentifierStorage ?? "" }
+        set { voiceIdentifierStorage = newValue }
+    }
+
+    /// 头像圆底色（旧库迁移后为 nil，读出默认灰色）
+    var colorHex: String {
+        get { colorHexStorage ?? "#93A5B8" }
+        set { colorHexStorage = newValue }
+    }
 
     init(id: UUID = UUID(),
          name: String,
@@ -38,8 +52,8 @@ final class VoiceProfile {
         self.id = id
         self.name = name
         self.typeRaw = typeRaw
-        self.voiceIdentifier = voiceIdentifier
-        self.colorHex = colorHex
+        self.voiceIdentifierStorage = voiceIdentifier
+        self.colorHexStorage = colorHex
         self.isEnabled = isEnabled
         self.createdAt = createdAt
     }

@@ -15,11 +15,29 @@ struct TwirlStoryApp: App {
             PlaybackProgress.self,
             AppSettings.self
         ])
-        let configuration = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
+        container = Self.makeContainer(schema: schema)
+    }
+
+    /// 依次尝试：正常打开 → 旧库无法迁移时清理重建 → 内存库兜底。
+    /// 任何情况下都不在启动时崩溃（闪退比丢旧库更糟）。
+    private static func makeContainer(schema: Schema) -> ModelContainer {
+        let onDisk = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
         do {
-            container = try ModelContainer(for: schema, configurations: [configuration])
+            return try ModelContainer(for: schema, configurations: [onDisk])
         } catch {
-            fatalError("无法创建本地数据库：\(error)")
+            // 清理旧库（含 -wal / -shm 边车文件）后重建；内置故事会由 SeedData 重新写入
+            let storePath = URL.applicationSupportDirectory.appending(path: "default.store").path
+            for suffix in ["", "-wal", "-shm"] {
+                try? FileManager.default.removeItem(atPath: storePath + suffix)
+            }
+            if let rebuilt = try? ModelContainer(for: schema, configurations: [onDisk]) {
+                return rebuilt
+            }
+            let inMemory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
+            if let memory = try? ModelContainer(for: schema, configurations: [inMemory]) {
+                return memory
+            }
+            fatalError("无法创建本地数据库")
         }
     }
 

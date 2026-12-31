@@ -34,7 +34,7 @@ ios/
    ├─ Persistence/               SeedData（内置故事 / 角色 / 默认设置）
    ├─ Services/                  SpeechService（AVSpeechSynthesizer 系统朗读）
    ├─ Features/                  Home、StoryLibrary、StoryPlayer、StoryCreator、StoryEditor、Mine、Settings、ParentGate、Characters、Shared
-   └─ Resources/                 Assets.xcassets（App 图标、强调色）、Characters、Illustrations
+   └─ Resources/                 Assets.xcassets（App 图标、强调色，以及 17 个图片 imageset：角色 / 插画 / 主视觉）
 ```
 
 ## 云端打包（Codemagic · 未签名 IPA）

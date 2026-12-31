@@ -31,13 +31,30 @@ final class SpeechService: NSObject, ObservableObject, AVSpeechSynthesizerDelega
         synthesizer.stopSpeaking(at: .immediate)
         configureAudioSession()
         let utterance = AVSpeechUtterance(string: trimmed)
-        utterance.voice = AVSpeechSynthesisVoice(language: "zh-CN")
+        utterance.voice = SpeechService.bestChineseVoice() ?? AVSpeechSynthesisVoice(language: "zh-CN")
         let rate = Float(Double(AVSpeechUtteranceDefaultSpeechRate) * speed)
         utterance.rate = min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, rate))
         utterance.pitchMultiplier = 1.05
         progress = 0
         isSpeaking = true
         synthesizer.speak(utterance)
+    }
+
+    /// 用已安装的中文（普通话）语音里质量最高的一个：优质(premium) > 增强(enhanced) > 默认(default)。
+    /// 家长可以在 设置 → 辅助功能 → 朗读内容 → 语音 → 中文 里下载“增强/优质”音质，这里会自动选用。
+    private static func bestChineseVoice() -> AVSpeechSynthesisVoice? {
+        let chinese = AVSpeechSynthesisVoice.speechVoices().filter {
+            $0.language.hasPrefix("zh-CN") || $0.language.hasPrefix("zh_CN")
+        }
+        return chinese.max { qualityRank($0.quality) < qualityRank($1.quality) }
+    }
+
+    private static func qualityRank(_ quality: AVSpeechSynthesisVoiceQuality) -> Int {
+        switch quality {
+        case .premium: return 3
+        case .enhanced: return 2
+        default: return 1
+        }
     }
 
     func pause() {

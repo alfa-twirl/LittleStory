@@ -40,7 +40,7 @@ workflows:
           xcodebuild -list -project TwirlStory.xcodeproj
           echo "==> 关键文件"
           ls -la TwirlStory.xcodeproj/project.pbxproj Config/Info.plist
-          ls TwirlStory/Resources/Characters | head -20
+          ls TwirlStory/Resources/Assets.xcassets | head -30
 
       - name: 编译 iOS Release（跳过代码签名）
         script: |

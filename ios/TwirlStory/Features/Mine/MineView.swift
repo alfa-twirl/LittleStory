@@ -7,7 +7,7 @@ struct MineView: View {
     @Query private var settingsList: [AppSettings]
     @State private var showSettings = false
     @State private var showCharacters = false
-    @State private var comingSoon: String?
+    @State private var showVoiceLibrary = false
 
     private var settings: AppSettings? { settingsList.first }
     private var myStories: [Story] { stories.filter { $0.isUserStory } }
@@ -33,8 +33,8 @@ struct MineView: View {
 
                 babyCard
 
-                row(title: "家庭声音库", subtitle: "爸爸、妈妈 · 阶段 2 开放") {
-                    comingSoon = "阶段 2 会加入「家庭声音库」：逐页真实录音（阶段 2）和苹果「个人声音」（阶段 2），每页按「本人录音 → 个人声音 → 系统朗读」自动匹配。"
+                row(title: "家庭声音库", subtitle: "录音室逐页录制 · 个人声音 · 讲述人管理") {
+                    showVoiceLibrary = true
                 }
                 row(title: "我的故事", subtitle: "草稿 \(myStories.filter { $0.status == .draft }.count) · 已发布 \(myStories.filter { $0.status == .published }.count)") {
                     coordinator.selectedTab = 2
@@ -62,15 +62,11 @@ struct MineView: View {
         }
         .background(Theme.screen.ignoresSafeArea())
         .sheet(isPresented: $showCharacters) { CharactersView() }
+        .sheet(isPresented: $showVoiceLibrary) { VoiceLibraryView() }
         .sheet(isPresented: $showSettings) {
             if let settings {
                 SettingsView(settings: settings)
             }
-        }
-        .alert("阶段 2 开放", isPresented: Binding(get: { comingSoon != nil }, set: { if !$0 { comingSoon = nil } })) {
-            Button("知道了", role: .cancel) { comingSoon = nil }
-        } message: {
-            Text(comingSoon ?? "")
         }
     }
 

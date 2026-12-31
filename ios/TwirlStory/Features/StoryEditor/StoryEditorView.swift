@@ -7,6 +7,13 @@ struct DraftPage: Identifiable {
     var image: String = "story-bear"
 }
 
+/// 从编辑器跳进录音室的路由（进入前故事必须已保存，录音要挂在 pageID 上）
+struct StudioRoute: Identifiable {
+    let id = UUID()
+    let narrator: VoiceProfile
+    let story: Story
+}
+
 /// 故事编辑器 6 步：资料 → 页面 → 角色 → 插画 → 声音 → 预览保存
 struct StoryEditorView: View {
     let editing: Story?
@@ -15,6 +22,9 @@ struct StoryEditorView: View {
     @Environment(\.modelContext) private var context
     @Query(sort: \StoryCharacter.sortIndex) private var characters: [StoryCharacter]
     @Query private var allStories: [Story]
+    @Query(sort: \VoiceProfile.createdAt) private var voices: [VoiceProfile]
+    @Query private var assets: [AudioAsset]
+    @Query private var settingsList: [AppSettings]
 
     @State private var step = 1
     @State private var title = ""
@@ -24,7 +34,11 @@ struct StoryEditorView: View {
     @State private var selectedChars: Set<String> = []
     @State private var errorMessage: String?
     @State private var loaded = false
+    @State private var savedStory: Story?
+    @State private var studioRoute: StudioRoute?
+    @State private var personalVoiceProfile: VoiceProfile?
     @StateObject private var speech = SpeechService()
+    @StateObject private var previewAudio = AudioPlayerService()
 
     private let ages: [LabeledOption] = [
         LabeledOption(id: "0-1", label: "0–1 岁"),
@@ -70,11 +84,20 @@ struct StoryEditorView: View {
                 }
             }
             .onAppear(perform: loadIfNeeded)
-            .onDisappear { speech.stop() }
+            .onDisappear {
+                speech.stop()
+                previewAudio.stop()
+            }
             .alert("还差一点", isPresented: Binding(get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
                 Button("好的", role: .cancel) { errorMessage = nil }
             } message: {
                 Text(errorMessage ?? "")
+            }
+            .sheet(item: $studioRoute) { route in
+                RecordingStudioView(narrator: route.narrator, initialStory: route.story)
+            }
+            .sheet(item: $personalVoiceProfile) { profile in
+                PersonalVoiceView(profile: profile)
             }
         }
     }
@@ -105,9 +128,9 @@ struct StoryEditorView: View {
                 }
                 .buttonStyle(PrimaryButtonStyle())
             } else {
-                Button("保存草稿") { save(status: .draft) }
+                Button("保存草稿") { finishSave(status: .draft) }
                     .buttonStyle(GhostButtonStyle())
-                Button("保存并发布") { save(status: .published) }
+                Button("保存并发布") { finishSave(status: .published) }
                     .buttonStyle(PrimaryButtonStyle())
             }
         }
@@ -281,13 +304,38 @@ struct StoryEditorView: View {
 
     // MARK: - 第 5 步：声音
 
+    private var recordVoices: [VoiceProfile] { voices.filter { $0.type == .record } }
+    private var personalVoices: [VoiceProfile] { voices.filter { $0.type == .personal } }
+
+    private var draftCleanPages: [DraftPage] {
+        pages.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    }
+
     private var stepVoice: some View {
         VStack(alignment: .leading, spacing: 10) {
-            stepTitle("5 添加声音", "选择真实录音、个人声音或系统朗读")
-            voiceRow(symbol: "speaker.wave.2.fill", title: "系统朗读", subtitle: "阶段 1 可用：用系统语音朗读每一页文字", badge: "当前", enabled: true)
-            voiceRow(symbol: "mic.fill", title: "爸爸妈妈的逐页录音", subtitle: "阶段 2 开放：逐页录音、试听、重录", badge: "阶段 2", enabled: false)
-            voiceRow(symbol: "person.wave.2.fill", title: "苹果「个人声音」", subtitle: "阶段 2 开放：在系统设置里创建后，由本机朗读所有故事", badge: "阶段 2", enabled: false)
-            Text("现在先用系统朗读；阶段 2 加上家人的声音后，每一页会按「本人录音 → 个人声音 → 系统朗读」自动匹配。")
+            stepTitle("5 添加声音", "给这个故事配上家人的声音")
+
+            voiceRow(symbol: "speaker.wave.2.fill",
+                     title: "系统朗读",
+                     subtitle: "默认声音 · 没有录音的页面自动使用",
+                     badge: "默认",
+                     enabled: true,
+                     action: nil)
+
+            ForEach(recordVoices) { profile in
+                recordVoiceRow(profile)
+            }
+
+            ForEach(personalVoices) { profile in
+                voiceRow(symbol: "person.wave.2.fill",
+                         title: "\(profile.name) · 个人声音",
+                         subtitle: personalSubtitle(profile),
+                         badge: profile.personalVoiceReady ? "可用" : "待设置",
+                         enabled: true,
+                         action: { personalVoiceProfile = profile })
+            }
+
+            Text("播放时每一页按「本人录音 → 个人声音 → 系统朗读」自动匹配。点讲述人名字进入录音室逐页录制；未录制的页面会自动用后面的声音补上。")
                 .font(.system(size: 11, design: .rounded))
                 .foregroundStyle(Theme.ink2)
                 .padding(10)
@@ -296,8 +344,52 @@ struct StoryEditorView: View {
         }
     }
 
-    private func voiceRow(symbol: String, title: String, subtitle: String, badge: String, enabled: Bool) -> some View {
-        HStack(spacing: 10) {
+    private func recordVoiceRow(_ profile: VoiceProfile) -> some View {
+        let total = max(draftCleanPages.count, (editing ?? savedStory)?.sortedPages.count ?? 0)
+        let currentStory = editing ?? savedStory
+        let done: Int
+        if let story = currentStory {
+            done = VoiceMatch.recordedPageCount(voiceID: profile.id, story: story, assets: assets)
+        } else {
+            done = 0
+        }
+        let subtitle: String
+        if currentStory != nil {
+            subtitle = "已录 \(done) / \(total) 页 · 点按进入录音室"
+        } else {
+            subtitle = "先保存草稿，即可进入录音室逐页录制"
+        }
+        return voiceRow(symbol: "mic.fill",
+                        title: "\(profile.name) · 逐页录音",
+                        subtitle: subtitle,
+                        badge: currentStory != nil && total > 0 && done >= total ? "已录完" : (currentStory != nil && done > 0 ? "录了 \(done) 页" : "可录制"),
+                        enabled: true,
+                        action: { openStudio(profile) })
+    }
+
+    private func personalSubtitle(_ profile: VoiceProfile) -> String {
+        if profile.personalVoiceReady, let voice = PersonalVoiceService.voice(for: profile) {
+            return "\(voice.name) · 未录的页面用这个声音朗读"
+        }
+        return "未开启 · 点按去授权和选择声音"
+    }
+
+    private func openStudio(_ profile: VoiceProfile) {
+        let target: Story?
+        if let existing = editing {
+            target = existing
+        } else if let saved = savedStory {
+            target = saved
+        } else {
+            target = save(status: .draft)
+        }
+        if let target {
+            studioRoute = StudioRoute(narrator: profile, story: target)
+        }
+    }
+
+    private func voiceRow(symbol: String, title: String, subtitle: String, badge: String, enabled: Bool, action: (() -> Void)?) -> some View {
+        let content = HStack(spacing: 10) {
             Image(systemName: symbol)
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(enabled ? Theme.deep : Theme.ink2)
@@ -313,11 +405,21 @@ struct StoryEditorView: View {
             }
             Spacer()
             TagBadge(text: badge, background: enabled ? Theme.blueSoft : Theme.chipBg, foreground: enabled ? Theme.ink : Theme.ink2)
+            if action != nil {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.ink2)
+            }
         }
         .padding(10)
         .background(RoundedRectangle(cornerRadius: 16).fill(Color.white))
         .overlay(RoundedRectangle(cornerRadius: 16).stroke(enabled ? Theme.deep : Theme.line, lineWidth: enabled ? 1.5 : 1))
         .opacity(enabled ? 1 : 0.7)
+
+        if let action {
+            return AnyView(Button(action: action) { content }.buttonStyle(.plain))
+        }
+        return AnyView(content)
     }
 
     // MARK: - 第 6 步：预览和保存
@@ -339,9 +441,9 @@ struct StoryEditorView: View {
                     .font(.system(size: 15, weight: .bold, design: .rounded))
                     .foregroundStyle(Theme.ink)
                 Button {
-                    speech.speak(firstText, speed: 1.0)
+                    playPreview(text: firstText)
                 } label: {
-                    Label("试听当前页", systemImage: "play.circle.fill")
+                    Label("试听第一页 · 用上次的讲述人", systemImage: "play.circle.fill")
                 }
                 .buttonStyle(GhostButtonStyle())
                 .disabled(firstText.isEmpty)
@@ -361,6 +463,34 @@ struct StoryEditorView: View {
 
     // MARK: - 数据
 
+    /// 保存后关闭编辑器（录音室入口用的 save 不关闭，方便直接跳转）
+    private func finishSave(status: StoryStatus) {
+        if save(status: status) != nil {
+            dismiss()
+        }
+    }
+
+    /// 试听：模拟播放时的匹配顺序（录音 → 个人声音 → 系统朗读）
+    private func playPreview(text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        previewAudio.stop()
+        speech.stop()
+        let narrator = VoiceMatch.narrator(id: settingsList.first?.lastNarratorID, profiles: voices)
+        if let narrator,
+           let story = editing ?? savedStory,
+           let page = story.sortedPages.first,
+           let asset = VoiceMatch.recordedAsset(pageID: page.id, voiceID: narrator.id, assets: assets) {
+            previewAudio.play(filePath: asset.filePath, rate: 1.0)
+            return
+        }
+        if let narrator, narrator.type == .personal, let voice = PersonalVoiceService.voice(for: narrator) {
+            speech.speak(trimmed, speed: 1.0, voice: voice, personalVoice: true)
+            return
+        }
+        speech.speak(trimmed, speed: 1.0)
+    }
+
     private func loadIfNeeded() {
         guard !loaded else { return }
         loaded = true
@@ -375,59 +505,89 @@ struct StoryEditorView: View {
         }
     }
 
-    private func save(status: StoryStatus) {
+    /// 保存故事；返回保存后的故事（用于「保存草稿并录音」直接跳转录音室）
+    @discardableResult
+    private func save(status: StoryStatus) -> Story? {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanPages = pages.filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         guard !cleanTitle.isEmpty else {
             step = 1
             errorMessage = "请先填写故事标题。"
-            return
+            return nil
         }
         guard !cleanPages.isEmpty else {
             step = 2
             errorMessage = "至少需要一页文字。"
-            return
+            return nil
         }
         let chars = Array(selectedChars)
 
-        if let story = editing {
-            story.title = cleanTitle
-            story.category = category
-            story.ageRange = ageRange
-            story.coverAsset = cleanPages[0].image
-            story.statusRaw = status.rawValue
-            story.characterIDs = chars
-            for page in story.pages { context.delete(page) }
-            story.pages = []
-            for (i, dp) in cleanPages.enumerated() {
-                let page = StoryPage(pageIndex: i,
-                                     text: dp.text.trimmingCharacters(in: .whitespacesAndNewlines),
-                                     imageAsset: dp.image,
-                                     characterIDs: chars)
-                page.story = story
-                context.insert(page)
-            }
+        let story: Story
+        if let existing = editing ?? savedStory {
+            story = existing
+            existing.title = cleanTitle
+            existing.category = category
+            existing.ageRange = ageRange
+            existing.coverAsset = cleanPages[0].image
+            existing.statusRaw = status.rawValue
+            existing.characterIDs = chars
+            reconcilePages(story: existing, drafts: cleanPages, characterIDs: chars)
         } else {
             let nextIndex = (allStories.map(\.sortIndex).max() ?? 0) + 1
-            let story = Story(title: cleanTitle,
-                              category: category,
-                              ageRange: ageRange,
-                              coverAsset: cleanPages[0].image,
-                              sourceRaw: StorySource.handwritten.rawValue,
-                              statusRaw: status.rawValue,
-                              characterIDs: chars,
-                              sortIndex: nextIndex)
-            context.insert(story)
+            let newStory = Story(title: cleanTitle,
+                                 category: category,
+                                 ageRange: ageRange,
+                                 coverAsset: cleanPages[0].image,
+                                 sourceRaw: StorySource.handwritten.rawValue,
+                                 statusRaw: status.rawValue,
+                                 characterIDs: chars,
+                                 sortIndex: nextIndex)
+            context.insert(newStory)
             for (i, dp) in cleanPages.enumerated() {
                 let page = StoryPage(pageIndex: i,
                                      text: dp.text.trimmingCharacters(in: .whitespacesAndNewlines),
                                      imageAsset: dp.image,
                                      characterIDs: chars)
+                page.story = newStory
+                context.insert(page)
+            }
+            savedStory = newStory
+            story = newStory
+        }
+        try? context.save()
+        return story
+    }
+
+    /// 编辑已有故事时按页码原地更新，保留 pageID：
+    /// 已有的录音（AudioAsset.pageID）不会失效；末尾被删除的页连同其录音一并清理。
+    private func reconcilePages(story: Story, drafts: [DraftPage], characterIDs: [String]) {
+        let existing = story.sortedPages
+        let allAssets = (try? context.fetch(FetchDescriptor<AudioAsset>())) ?? []
+        for (i, dp) in drafts.enumerated() {
+            let text = dp.text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if i < existing.count {
+                let page = existing[i]
+                page.pageIndex = i
+                page.text = text
+                page.imageAsset = dp.image
+                page.characterIDs = characterIDs
+            } else {
+                let page = StoryPage(pageIndex: i,
+                                     text: text,
+                                     imageAsset: dp.image,
+                                     characterIDs: characterIDs)
                 page.story = story
                 context.insert(page)
             }
         }
-        try? context.save()
-        dismiss()
+        if existing.count > drafts.count {
+            for page in existing[drafts.count...] {
+                for asset in allAssets where asset.pageID == page.id {
+                    VoiceFiles.deleteFile(filePath: asset.filePath)
+                    context.delete(asset)
+                }
+                context.delete(page)
+            }
+        }
     }
 }

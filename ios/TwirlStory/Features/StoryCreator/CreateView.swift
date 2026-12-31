@@ -152,6 +152,13 @@ struct CreateView: View {
         for p in allProgress where p.storyID == story.id {
             context.delete(p)
         }
+        // 一并清理这个故事的录音文件与 AudioAsset
+        let allAssets = (try? context.fetch(FetchDescriptor<AudioAsset>())) ?? []
+        let pageIDs = Set(story.sortedPages.map(\.id))
+        for asset in allAssets where pageIDs.contains(asset.pageID) {
+            VoiceFiles.deleteFile(filePath: asset.filePath)
+            context.delete(asset)
+        }
         context.delete(story)
         try? context.save()
     }

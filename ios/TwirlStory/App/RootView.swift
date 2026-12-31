@@ -43,12 +43,12 @@ struct RootView: View {
             }
         }
         .sheet(item: $coordinator.narratorStory) { story in
-            NarratorSheet(story: story) {
-                coordinator.startPlayer(story)
+            NarratorSheet(story: story) { narratorID in
+                coordinator.startPlayer(story, narratorID: narratorID)
             }
         }
-        .fullScreenCover(item: $coordinator.playerStory) { story in
-            StoryPlayerView(story: story)
+        .fullScreenCover(item: $coordinator.playerRoute) { route in
+            StoryPlayerView(story: route.story, narratorID: route.narratorID)
         }
         .onAppear {
             if !seeded {

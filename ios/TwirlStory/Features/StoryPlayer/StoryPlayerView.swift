@@ -9,6 +9,8 @@ struct StoryPlayerView: View {
     @Query(sort: \Story.sortIndex) private var allStories: [Story]
     @Query private var settingsList: [AppSettings]
     @Query(sort: \StoryCharacter.sortIndex) private var characters: [StoryCharacter]
+    @Query(sort: \VoiceProfile.createdAt) private var voiceProfiles: [VoiceProfile]
+    @Query private var assets: [AudioAsset]
 
     @State private var story: Story
     @State private var index = 0
@@ -22,12 +24,16 @@ struct StoryPlayerView: View {
     @State private var elapsed = 0
     @State private var setupDone = false
     @State private var holdWork: DispatchWorkItem?
+    @State private var narratorID: UUID?
+    @State private var currentSource: PageVoiceSource = .system
     @StateObject private var speech = SpeechService()
+    @StateObject private var audio = AudioPlayerService()
 
     private let ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
-    init(story: Story) {
+    init(story: Story, narratorID: UUID? = nil) {
         _story = State(initialValue: story)
+        _narratorID = State(initialValue: narratorID)
     }
 
     // MARK: - 派生数据
@@ -36,6 +42,22 @@ struct StoryPlayerView: View {
 
     private var currentPage: StoryPage? {
         index < pages.count ? pages[index] : nil
+    }
+
+    private var narrator: VoiceProfile? {
+        voiceProfiles.first(where: { $0.id == narratorID })
+    }
+
+    /// 当前页实际会被使用到的声音来源（用于角标显示）
+    private var liveSource: PageVoiceSource? {
+        guard let page = currentPage else { return nil }
+        return VoiceMatch.resolve(page: page, narrator: narrator, assets: assets)
+    }
+
+    /// 引擎当前进度：录音用播放器进度，合成用朗读进度
+    private var playbackProgress: Double {
+        if case .recorded = currentSource { return audio.progress }
+        return speech.progress
     }
 
     private var pageText: String { currentPage?.text ?? "" }
@@ -69,7 +91,7 @@ struct StoryPlayerView: View {
         .onAppear(perform: onAppearSetup)
         .onDisappear {
             holdWork?.cancel()
-            speech.stop()
+            stopEngines()
         }
         .onReceive(ticker) { _ in tickTimer() }
         .sheet(isPresented: $showGate) {
@@ -121,7 +143,7 @@ struct StoryPlayerView: View {
                 GeometryReader { geo in
                     ZStack(alignment: .leading) {
                         Capsule().fill(Color.white.opacity(0.3))
-                        Capsule().fill(Theme.yellow).frame(width: geo.size.width * speech.progress)
+                        Capsule().fill(Theme.yellow).frame(width: geo.size.width * playbackProgress)
                     }
                 }
                 .frame(height: 4)
@@ -151,7 +173,7 @@ struct StoryPlayerView: View {
             .padding(.top, 14)
             .onLongPressGesture(minimumDuration: 1.0) {
                 if playing {
-                    speech.pause()
+                    pauseEngine()
                     pausedMid = true
                     playing = false
                 }
@@ -161,10 +183,10 @@ struct StoryPlayerView: View {
 
     private var narratorPill: some View {
         HStack(spacing: 4) {
-            Text("系统")
+            Text(narrator?.name ?? "系统")
                 .font(.system(size: 11, weight: .bold, design: .rounded))
                 .foregroundStyle(Theme.ink)
-            Text("朗读")
+            Text(sourceLabel)
                 .font(.system(size: 10, design: .rounded))
                 .foregroundStyle(Theme.ink2)
         }
@@ -173,6 +195,15 @@ struct StoryPlayerView: View {
         .background(Capsule().fill(Color.white.opacity(0.88)))
         .padding(.trailing, 14)
         .padding(.top, 14)
+        .allowsHitTesting(false)
+    }
+
+    private var sourceLabel: String {
+        switch liveSource ?? currentSource {
+        case .recorded: return "录音"
+        case .personalVoice: return "个人声音"
+        case .system: return "朗读"
+        }
     }
 
     private var endOverlay: some View {
@@ -266,17 +297,43 @@ struct StoryPlayerView: View {
             autoNext = s.autoPlayNext
         }
         speech.onFinish = { self.pageSpoken() }
+        audio.onFinish = { self.pageSpoken() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
             if !self.playing && !self.finished { self.startSpeaking() }
         }
     }
 
+    /// 按设计稿顺序为本页挑选声音：本人录音 → 个人声音 → 系统朗读
     private func startSpeaking() {
-        guard index < pages.count else { return }
+        guard index < pages.count, let page = currentPage else { return }
         holdWork?.cancel()
         pausedMid = false
         playing = true
-        speech.speak(pageText, speed: speed)
+        let source = VoiceMatch.resolve(page: page, narrator: narrator, assets: assets)
+        currentSource = source
+        switch source {
+        case .recorded(let asset):
+            audio.play(filePath: asset.filePath, rate: speed)
+        case .personalVoice(let voice):
+            speech.speak(pageText, speed: speed, voice: voice, personalVoice: voice != nil)
+        case .system:
+            speech.speak(pageText, speed: speed)
+        }
+    }
+
+    // MARK: - 播放引擎路由（录音走播放器，合成走朗读器）
+
+    private func pauseEngine() {
+        if case .recorded = currentSource { audio.pause() } else { speech.pause() }
+    }
+
+    private func resumeEngine() {
+        if case .recorded = currentSource { audio.resume() } else { speech.resume() }
+    }
+
+    private func stopEngines() {
+        audio.stop()
+        speech.stop()
     }
 
     private func togglePlay() {
@@ -285,11 +342,11 @@ struct StoryPlayerView: View {
             return
         }
         if pausedMid {
-            speech.resume()
+            resumeEngine()
             pausedMid = false
             playing = true
         } else if playing {
-            speech.pause()
+            pauseEngine()
             pausedMid = true
             playing = false
         } else {
@@ -320,7 +377,7 @@ struct StoryPlayerView: View {
             if playing {
                 startSpeaking()
             } else {
-                speech.stop()
+                stopEngines()
                 pausedMid = false
             }
         } else {
@@ -337,7 +394,7 @@ struct StoryPlayerView: View {
         if playing {
             startSpeaking()
         } else {
-            speech.stop()
+            stopEngines()
             pausedMid = false
         }
     }
@@ -345,7 +402,7 @@ struct StoryPlayerView: View {
     private func replayPage() {
         holdWork?.cancel()
         if pausedMid {
-            speech.stop()
+            stopEngines()
             pausedMid = false
         }
         startSpeaking()
@@ -371,7 +428,7 @@ struct StoryPlayerView: View {
 
     private func finishStory(timerStop: Bool) {
         holdWork?.cancel()
-        speech.stop()
+        stopEngines()
         playing = false
         pausedMid = false
         finished = true
@@ -385,7 +442,7 @@ struct StoryPlayerView: View {
 
     private func loadStory(_ next: Story) {
         holdWork?.cancel()
-        speech.stop()
+        stopEngines()
         story = next
         index = 0
         finished = false
@@ -409,7 +466,7 @@ struct StoryPlayerView: View {
 
     private func exitPlayer() {
         holdWork?.cancel()
-        speech.stop()
+        stopEngines()
         saveProgress()
         dismiss()
     }

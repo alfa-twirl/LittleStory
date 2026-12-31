@@ -64,8 +64,8 @@ enum SeedData {
 
         let voiceCount = (try? context.fetchCount(FetchDescriptor<VoiceProfile>())) ?? 0
         if voiceCount == 0 {
-            context.insert(VoiceProfile(name: "妈妈", typeRaw: "record", isEnabled: false))
-            context.insert(VoiceProfile(name: "爸爸", typeRaw: "personal", isEnabled: false))
+            context.insert(VoiceProfile(name: "妈妈", typeRaw: VoiceType.record.rawValue, colorHex: "#F2614B"))
+            context.insert(VoiceProfile(name: "爸爸", typeRaw: VoiceType.personal.rawValue, colorHex: "#0F76A6"))
         }
 
         let settingsCount = (try? context.fetchCount(FetchDescriptor<AppSettings>())) ?? 0

@@ -38,6 +38,8 @@ enum Theme {
     static let chipBg = Color(hex: 0xF7ECD6)
     static let softCoral = Color(hex: 0xFFE6E1)
     static let neutralAvatar = Color(hex: 0x93A5B8)
+    static let greenSoft = Color(hex: 0xDDF3DF)
+    static let greenInk = Color(hex: 0x2E7D46)
 }
 
 struct LabeledOption: Identifiable, Hashable {
